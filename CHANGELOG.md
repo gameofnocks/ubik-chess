@@ -1,5 +1,13 @@
 # UBIK CHESS release history
 
+## v1.2.0 · Battles
+
+- Added six unique finishers to each army and a checkmate sequence called The Fallen Crown.
+- Added idle movements, nearby piece reactions, impact lighting, splitting tiles and rebuilding fragments.
+- Added hidden captures for en passant and a pawn defeating a queen.
+- Added battle speed preferences, a gallery, move-history replays, and pause and speed controls.
+- Added tests for every effect, special captures, checkmate positions and replay isolation.
+
 ## v1.1.0-preview.1
 
 - Replaced stretched full-body rigs with articulated sculptures built around the original face meshes.

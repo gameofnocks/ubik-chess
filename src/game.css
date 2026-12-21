@@ -822,3 +822,278 @@ dialog:has(#models) {
     display: none;
   }
 }
+body.intro #battles,
+body.cinema header,
+body.cinema footer,
+body.cinema #launch {
+  display: none;
+}
+body.cinema #table {
+  pointer-events: none;
+}
+.team-w {
+  --team: #ff9b61;
+  --tint: #ff734a16;
+}
+.team-b {
+  --team: #c6a5ff;
+  --tint: #ae79ff21;
+}
+#film {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: auto;
+  background: linear-gradient(180deg, #050b16ed, transparent 23%, transparent 71%, #050914db);
+  text-shadow: 0 2px 6px #0007;
+}
+.credits {
+  position: absolute;
+  left: var(--pad);
+  top: max(5vh, 20px);
+}
+#filmTeam,
+.cap,
+.reel small {
+  display: block;
+  color: var(--team);
+  font-size: 11px;
+  letter-spacing: 0.155em;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+#filmTitle {
+  font-size: clamp(36px, 5.6vw, 78px);
+  margin: 7px 0;
+}
+#filmMove {
+  font-size: 14px;
+  letter-spacing: 0.05em;
+}
+.transport {
+  position: absolute;
+  bottom: max(5vh, 20px);
+  right: var(--pad);
+  display: flex;
+  gap: 8px;
+}
+.transport button {
+  height: 42px;
+  padding: 0 19px;
+  font-size: 14px;
+  background: #0f1a2cca;
+  border: 1px solid #fff4;
+  border-radius: 22px;
+  backdrop-filter: blur(8px);
+}
+.transport button:hover {
+  background: #374056;
+}
+.scrub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff25;
+  height: 4px;
+}
+#filmProgress {
+  height: 100%;
+  background: var(--team);
+  transform-origin: left;
+}
+#gallery .cap {
+  color: #c4cbd7;
+  font-size: 10px;
+  letter-spacing: 0.125em;
+}
+dialog:has(#gallery) {
+  width: min(510px, 95vw);
+  padding: 26px;
+}
+dialog:has(#gallery) #panel {
+  margin-top: 22px;
+}
+.battleChoices .choice {
+  padding: 10px 4px;
+  font-size: 13px;
+}
+#gallery .battleChoices {
+  margin: 8px 0 18px;
+}
+.library {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #fff2;
+  padding: 14px 0 12px;
+}
+.teams {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.teams button {
+  font-size: 11px;
+  font-weight: 700;
+  background: transparent;
+  color: #a6afbf;
+  border-radius: 15px;
+  padding: 7px 12px;
+}
+.teams button[aria-pressed='true'] {
+  color: var(--team);
+  background: var(--tint);
+}
+.reels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+.reel,
+.lastClip {
+  border: 1px solid #ffffff1f;
+  border-radius: 12px;
+  justify-content: flex-start;
+  background: linear-gradient(120deg, var(--tint), #ffffff04);
+  padding: 14px 10px;
+  gap: 9px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+}
+.reel:hover,
+.lastClip:hover {
+  border-color: var(--team);
+  background: var(--tint);
+}
+.reel small {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  margin-bottom: 4px;
+}
+.reel svg {
+  width: 29px;
+  height: 29px;
+  fill: var(--team);
+  stroke: #141523;
+  stroke-width: 1.55;
+}
+.reel i,
+.lastClip i,
+.watchMove i {
+  display: block;
+  border: 5px solid transparent;
+  border-left: 7px solid var(--team, #ff9367);
+  margin-left: auto;
+  width: 0;
+  height: 0;
+}
+.reel:disabled,
+.lastClip:disabled {
+  opacity: 0.52;
+}
+.endReel,
+.lastClip {
+  margin-top: 8px;
+  width: 100%;
+}
+.lastClip {
+  margin: 0 0 17px;
+  color: var(--team);
+}
+.lastClip i,
+.watchMove i {
+  margin: 0;
+}
+.lastClip b {
+  margin-left: auto;
+  color: white;
+}
+.watchMove {
+  color: #ffb084;
+  gap: 7px;
+  justify-content: flex-start;
+}
+.watchMove:hover {
+  text-decoration: underline;
+}
+#gallery p.fine {
+  font-size: 12px;
+  margin: 10px 0;
+}
+@media (max-width: 500px) {
+  dialog:has(#gallery) {
+    padding: 20px 14px;
+  }
+  .reel {
+    padding: 12px 7px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .reel svg {
+    width: 23px;
+  }
+  .reel small {
+    font-size: 8px;
+  }
+  .reel i {
+    display: none;
+  }
+  .teams button {
+    padding: 6px 9px;
+  }
+}
+@media (max-width: 580px) {
+  body:not(.intro) #full {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  header nav {
+    gap: 3px;
+  }
+  header .round,
+  #realm {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-height: 500px) {
+  #filmTitle {
+    font-size: 30px;
+  }
+  #filmMove {
+    font-size: 12px;
+  }
+  .transport button {
+    height: 34px;
+  }
+}
+
+#film::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 36%, var(--team) 150%);
+  opacity: var(--spill, 0);
+}
+#place:disabled svg {
+  display: none;
+}
+@media (min-width: 581px) and (max-width: 680px) {
+  header nav {
+    gap: 5px;
+  }
+}
+@media (max-width: 410px) {
+  body:not(.intro) header nav {
+    gap: 3px;
+  }
+  body:not(.intro) #realm,
+  body:not(.intro) header .round {
+    width: 29px;
+    height: 29px;
+  }
+}

@@ -193,6 +193,7 @@ function sculpt(role, side) {
     box(trim, 0, 0.313, 0.135, 0.039, 0.2, 0.04, -0.48, -0.69)
     ball(gold, 0, 0.423, 0, 0.036)
   } else if (royal) {
+    start('crown')
     cyl(gold, 0, 0.205, 0, 0.242, 0.216, 0.083)
     hoop(gold, 0, 0.17, 0, 0.224, 0.015)
     for (let i = 0; i < 8; i++) {
@@ -272,6 +273,12 @@ export function soldier(type, side, refresh, viewer = false) {
   if (!viewer && pool.get(key)?.length) {
     const actor = pool.get(key).pop()
     actor.energy = 0
+    actor.mesh.rotation.set(0, 0, 0)
+    if (actor.bones.crown) {
+      actor.bones.crown.position.set(0, 0, 0)
+      actor.bones.crown.rotation.set(0, 0, 0)
+      actor.bones.crown.scale.setScalar(1)
+    }
     actor.mesh.visible = true
     actor.mesh.scale.setScalar(sizes[type])
     return actor
@@ -293,6 +300,7 @@ export function soldier(type, side, refresh, viewer = false) {
   const face = models[side].scene.clone()
   const skull = bones.head
   skull.add(face)
+  if (bones.crown) skull.add(bones.crown)
   // Source heads in their bind pose. No limb or nonuniform rig scaling.
   const size = white ? 1.69 : 1.55
   face.scale.setScalar(size)
@@ -316,7 +324,7 @@ export function soldier(type, side, refresh, viewer = false) {
     idle = 0,
   ) {
     const f = actor.energy
-    const breathing = Math.sin(idle * 2.35) * f
+    const breathing = Math.sin(idle * 2.35) * (0.56 + 0.44 * f)
     mesh.rotation.y = yaw
     body.position.y = 0.127 * f + 0.009 * breathing + 0.022 * walk
     body.rotation.x = 0.06 * walk - 0.16 * wind + 0.2 * hit - 0.26 * recoil - 0.59 * fall
@@ -327,9 +335,11 @@ export function soldier(type, side, refresh, viewer = false) {
       0.44 * (viewer ? 0 : look) +
       0.14 * wind +
       0.1 * hit
-    skull.rotation.y = -body.rotation.y * 0.7
-    bones.left.position.set(-w - f * 0.092, 0.405 + 0.04 * f, 0)
-    bones.right.position.set(w + f * 0.092, 0.405 + 0.04 * f, 0)
+    skull.rotation.y = -body.rotation.y * 0.7 + 0.069 * Math.sin(idle * 1.14)
+    skull.rotation.x += breathing * 0.045
+    skull.rotation.z = 0
+    bones.left.position.set(-w - f * 0.065, 0.405 + 0.04 * f, 0)
+    bones.right.position.set(w + f * 0.065, 0.405 + 0.04 * f, 0)
     const swing = phase * Math.sin(travel * 2 * pi) * 0.31
     bones.left.rotation.set(-0.86 * f - 0.51 * recoil + swing, 0, -0.22 * f)
     bones.right.rotation.set(

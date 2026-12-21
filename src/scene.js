@@ -1,3 +1,4 @@
+import { makeEffects } from './fx.js'
 import { makeGate } from './gate.js'
 import { district } from './district.js'
 import * as T from 'three'
@@ -215,6 +216,7 @@ export function createScene(canvas) {
     venue = id
     render()
   }
+  const fx = makeEffects(scene, tiles, canvasMap)
   const duelCam = new T.PerspectiveCamera()
   const effects = new T.Group()
   scene.add(effects)
@@ -227,8 +229,6 @@ export function createScene(canvas) {
   effects.add(sparks)
   const flame = new T.PointLight(0xff9a32, 0, 2.1)
   effects.add(flame)
-  const bolt = new T.Mesh(new T.SphereGeometry(0.11, 12, 10), new T.MeshBasicMaterial())
-  effects.add(bolt)
   const shock = new T.Mesh(
     new T.TorusGeometry(0.36, 0.021, 8, 56),
     new T.MeshBasicMaterial({ transparent: true }),
@@ -239,7 +239,7 @@ export function createScene(canvas) {
   const dummy = new T.Object3D()
   let defender = null,
     film = false
-  function burst(o, t, impact, vector) {
+  function burst(o, t, impact) {
     const color = o.color == 'w' ? 0xff6721 : 0x58ecff
     effects.visible = true
     let f = clamp((t - 0.531) / 0.32)
@@ -247,19 +247,6 @@ export function createScene(canvas) {
     flame.position.copy(impact)
     flame.position.y += 0.67
     flame.intensity = 2.7 * Math.sin(PI * clamp((t - 0.476) / 0.15))
-    bolt.visible = t > 0.425 && t < 0.55 && 'bqp'.includes(o.type)
-    bolt.material.color.setHex(color)
-    bolt.position
-      .copy(impact)
-      .addScaledVector(
-        vector,
-        -(1 - clamp((t - 0.425) / 0.11)) * ('bq'.includes(o.type) ? 1.17 : 0.66),
-      )
-    bolt.position.y +=
-      0.59 +
-      Math.sin(clamp((t - 0.425) / 0.11) * PI) * 0.2 +
-      (o.type == 'q' ? 0.49 : 0) * (1 - clamp((t - 0.425) / 0.11))
-    bolt.scale.setScalar('bq'.includes(o.type) ? 1.05 : 0.56)
     shock.visible = f > 0 && f < 1
     shock.position.copy(impact)
     shock.position.y += 0.47
@@ -285,21 +272,27 @@ export function createScene(canvas) {
     sparks.instanceMatrix.needsUpdate = true
   }
   function track(o, t) {
-    const f = smooth((t - 0.035) / 0.312) * (1 - smooth((t - 0.724) / 0.276))
+    const f = animation.move.quick
+      ? 0
+      : smooth((t - 0.012) / 0.295) * (1 - smooth((t - 0.756) / 0.244))
     film = f > 0
     if (!film) return
-    const p = defender.end.clone().lerp(o.mesh.position, 0.41)
+    const p = defender.end.clone().lerp(o.mesh.position, 0.38)
     p.y = 0.47
     duelCam.copy(camera)
     duelCam.clearViewOffset()
     const yaw = Math.atan2(o.from.x - defender.end.x, o.from.z - defender.end.z)
     const pivot =
       Math.atan2(-Math.cos(yaw) * Math.sign(Math.sin(yaw) || 1), Math.abs(Math.sin(yaw))) * 0.88
-    const offset = new V(Math.sin(pivot) * 4.8, 3.46, Math.cos(pivot) * 4.8)
+    const orbit = pivot + (t - 0.5) * (animation.move.manual ? -0.64 : 0.35)
+    const offset = new V(Math.sin(orbit) * 4.32, 2.39, Math.cos(orbit) * 4.32)
+    offset.y += 0.21 * Math.sin(t * PI * 2)
+    if (t > 0.53 && t < 0.62)
+      offset.y += 0.048 * Math.sin((t - 0.53) * 145) * (1 - (t - 0.53) / 0.09)
     duelCam.position.lerp(p.clone().add(offset), f)
     duelCam.lookAt(p.clone().multiplyScalar(f))
     duelCam.zoom =
-      camera.zoom + (Math.min(1.37, (innerWidth / innerHeight) * 1.41) - camera.zoom) * f
+      camera.zoom + (Math.min(1.58, (innerWidth / innerHeight) * 1.32) - camera.zoom) * f
     duelCam.setViewOffset(
       innerWidth,
       innerHeight,
@@ -315,16 +308,80 @@ export function createScene(canvas) {
     const yaw = Math.atan2(dir.x, dir.z)
     const walk = duel ? smooth(t / 0.345) : smooth(t)
     const trap = duel && animation.move.trap
-    const advance = duel ? (trap ? smooth((t - 0.815) / 0.175) : smooth((t - 0.685) / 0.28)) : 0
+    const advance = duel ? smooth((t - 0.786) / 0.198) : 0
     const orientation = smooth(t / 0.22) * (1 - smooth((t - 0.75) / 0.25))
-    const wind = duel ? smooth((t - 0.249) / 0.159) * (1 - smooth((t - 0.41) / 0.115)) : 0
-    const hit = duel ? smooth((t - 0.411) / 0.113) * (1 - smooth((t - 0.545) / 0.201)) : 0
+    let wind = duel ? smooth((t - 0.249) / 0.159) * (1 - smooth((t - 0.41) / 0.115)) : 0
+    let hit = duel ? smooth((t - 0.411) / 0.113) * (1 - smooth((t - 0.545) / 0.201)) : 0
     const leap = o.type == 'n' ? 0.86 : o.type == 'b' || o.type == 'q' ? 0.22 : 0
-    const rot = o.yaw + Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * orientation
+    let rot = o.yaw + Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * orientation
     const steps = Math.max(2, Math.round(o.from.distanceTo(o.end) * 1.34))
     const stride = Math.sin(walk * PI * steps)
     o.mesh.position.lerpVectors(o.from, o.end, walk)
     if (duel) {
+      const beat = (a, b) => Math.sin(PI * clamp((t - a) / (b - a)))
+      const side = new V(dir.z, 0, -dir.x)
+      const strike = o.color + o.type
+      const cut = beat(0.386, 0.609)
+      let slide = 0,
+        lift = 0,
+        turn = 0,
+        lunge = 0
+      switch (strike) {
+        case 'wp':
+          lunge = 0.21 * cut
+          wind *= 1.24
+          break
+        case 'bp':
+          hit += 0.3 * beat(0.34, 0.45)
+          slide = 0.068 * Math.sin(t * 106) * cut
+          break
+        case 'wn':
+          lift = 0.88 * beat(0.24, 0.54)
+          turn = PI * 2 * smooth((t - 0.25) / 0.28)
+          lunge = 0.14 * cut
+          break
+        case 'bn':
+          slide = 0.52 * beat(0.29, 0.446) - 0.39 * beat(0.446, 0.58)
+          lunge = 0.31 * beat(0.31, 0.43) + 0.24 * beat(0.46, 0.59)
+          break
+        case 'wb':
+          lift = 0.29 * beat(0.22, 0.74)
+          wind *= 1.49
+          hit *= 0.52
+          break
+        case 'bb':
+          slide = 0.28 * beat(0.21, 0.6)
+          turn = -0.72 * cut
+          wind *= 0.68
+          break
+        case 'wr':
+          lift = 0.47 * beat(0.327, 0.528)
+          hit *= 1.45
+          wind *= 1.29
+          break
+        case 'br':
+          lift = 0.16 * beat(0.29, 0.49)
+          turn = 0.38 * cut
+          hit *= 0.53
+          break
+        case 'wq':
+          lift = 0.53 * beat(0.244, 0.714)
+          turn = PI * 2 * smooth((t - 0.262) / 0.389)
+          break
+        case 'bq':
+          slide = 0.54 * Math.sin((t - 0.28) * 37) * beat(0.28, 0.692)
+          hit += 0.28 * beat(0.32, 0.43) + 0.28 * beat(0.59, 0.68)
+          break
+        case 'wk':
+          wind *= 1.31
+          turn = 0.64 * beat(0.35, 0.47) - 0.69 * beat(0.47, 0.725)
+          break
+        case 'bk':
+          turn = -2 * PI * smooth((t - 0.33) / 0.215)
+          lift = 0.25 * beat(0.31, 0.61)
+          break
+      }
+      rot += turn
       const reach = 'bq'.includes(o.type)
         ? 1.52
         : o.type == 'r'
@@ -339,6 +396,8 @@ export function createScene(canvas) {
           0.11 * wind +
           hit * (reach > 1 ? 0.1 : 0.26),
       )
+      o.mesh.position.addScaledVector(side, slide).addScaledVector(dir, lunge)
+      o.mesh.position.y += lift
       o.mesh.position.lerp(o.end, advance)
       let recoil = smooth((t - 0.514) / 0.073),
         fall = smooth((t - 0.574) / 0.175)
@@ -375,13 +434,24 @@ export function createScene(canvas) {
         d.mesh.visible = drop < 1
         d.shadow.visible = t < 0.44
       }
-      burst(o, t, d.end, dir)
+      if (!trap) {
+        if (strike === 'br') d.mesh.position.y += 0.54 * beat(0.318, 0.579)
+        if (strike === 'bb') {
+          d.mesh.rotation.y += fall * 5
+          d.mesh.position.addScaledVector(dir, 0.19 * fall)
+        }
+        if (strike === 'bk') d.mesh.rotation.y -= fall * PI * 2
+        if (strike === 'wr') d.mesh.position.y += 0.38 * beat(0.522, 0.735)
+        if (strike === 'bp')
+          d.mesh.position.addScaledVector(side, 0.066 * Math.sin(t * 199) * beat(0.422, 0.704))
+      }
+      fx.strike(o, d, t, dir, animation.move)
+      burst(o, t, d.end)
+      react(d.end, t, o.color)
       track(o, t)
     }
-    o.mesh.position.y += Math.sin(walk * PI) * leap
+    o.mesh.position.y += Math.sin(walk * PI) * (duel ? 0.085 : leap)
     if (duel) {
-      if (o.type == 'n') o.mesh.position.y += 0.46 * Math.sin(PI * clamp((t - 0.302) / 0.238))
-      if (o.type == 'q') o.mesh.position.y += 0.38 * Math.sin(PI * clamp((t - 0.258) / 0.459))
       if (o.type == 'r') o.mesh.position.addScaledVector(dir, hit * 0.088)
     }
     const blend = smooth(walk / 0.14) * (1 - smooth((walk - 0.86) / 0.14))
@@ -401,8 +471,83 @@ export function createScene(canvas) {
     )
     o.shadow.position.set(o.mesh.position.x, 0.05, o.mesh.position.z)
   }
+  function react(p, t, side) {
+    const flash = Math.sin(PI * clamp((t - 0.5) / 0.255))
+    if (animation.move.duration)
+      document.getElementById('film').style.setProperty('--spill', String(0.38 * flash))
+    rim.color.setHex(0xffc19b).lerp(new T.Color(side === 'w' ? 0xff6627 : 0x7d52ff), flash)
+    rim.intensity = 2.5 + 3.1 * flash
+    fill.intensity = 1.42 - 0.69 * flash
+    for (const o of objects) {
+      if (o.from || o === animation?.king) continue
+      const distance = o.end.distanceTo(p)
+      if (distance > 3.45 || distance < 0.1) continue
+      const phase = clamp((t - 0.486 - distance * 0.026) / 0.22)
+      const kick = Math.sin(PI * phase) * (1 - distance / 4)
+      if (kick === 0 && !o.reacting) continue
+      o.reacting = kick > 0
+      const yaw = Math.atan2(p.x - o.end.x, p.z - o.end.z)
+      const turn = Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw))
+      o.pose(o.yaw + turn * kick * 0.22, 0, 0, 0, 0, (o.color === side ? 0.19 : 0.68) * kick)
+      o.skull.rotation.z = kick * (o.end.x < p.x ? 0.12 : -0.12)
+      o.mesh.position.y = o.end.y + 0.073 * kick
+    }
+    for (const tile of tiles) {
+      const dist = tile.position.distanceTo(p)
+      if (dist < 0.1 || dist > 3.45) continue
+      const pulse = Math.sin(PI * clamp((t - 0.525 - 0.029 * dist) / 0.16))
+      tile.position.y = 0.031 + 0.058 * pulse * (1 - dist / 3.6)
+    }
+  }
+  function finale(t) {
+    const o = animation.king
+    const f = smooth(t / 0.264) * (1 - smooth((t - 0.775) / 0.225))
+    const fall = smooth((t - 0.405) / 0.305)
+    const p = o.end.clone()
+    o.actor.energy = f * (1 - fall)
+    o.pose(o.yaw, 0, 0, 0, 0, 0.2 * f, 0, 0, 0, 0.65 * f)
+    o.skull.rotation.x += 0.66 * fall * f
+    const crown = o.bones.crown
+    crown.position.y = f * (0.49 * smooth(t / 0.38) - 0.28 * fall)
+    crown.rotation.y = PI * 2 * smooth(t / 0.72)
+    crown.rotation.z = fall * f * 0.69
+    crown.scale.setScalar(1 - 0.991 * fall * f)
+    fx.finale(p, t, animation.move.color)
+    react(p, t, animation.move.color)
+    if (!animation.move.quick) {
+      film = f > 0
+      // Favor the side with a clearer line of sight to the losing king.
+      const close = objects.filter((a) => a !== o && a.end.z > p.z && a.end.z - p.z < 2)
+      const yaw =
+        (t - 0.5) * 0.55 +
+        (close.some((a) => a.end.x === p.x) ? (close.some((a) => a.end.x > p.x) ? -0.49 : 0.49) : 0)
+      const eye = p
+        .clone()
+        .add(new V(Math.sin(yaw) * 3.9, close.length ? 3.14 : 2.38, Math.cos(yaw) * 3.9))
+      duelCam.copy(camera)
+      duelCam.clearViewOffset()
+      duelCam.position.lerp(eye, f)
+      p.y = 0.87
+      duelCam.lookAt(p.multiplyScalar(f))
+      duelCam.zoom =
+        camera.zoom + (Math.min(1.55, (innerWidth / innerHeight) * 1.67) - camera.zoom) * f
+      duelCam.setViewOffset(
+        innerWidth,
+        innerHeight,
+        0,
+        camera.view.offsetY * (1 - f),
+        innerWidth,
+        innerHeight,
+      )
+    }
+  }
   function clearBattle() {
     gate.stop()
+    fx.stop()
+    for (const tile of tiles) tile.position.y = 0.031
+    rim.color.setHex(0xffc19b)
+    rim.intensity = 2.5
+    fill.intensity = 1.42
     marker.visible = true
     animation = null
     film = false
@@ -414,27 +559,95 @@ export function createScene(canvas) {
     }
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)')
-  let raised = null
+  let raised = null,
+    idleTimer = 0
   function frame(time) {
     raf = 0
     for (const o of objects) {
       if (animation && o.from) continue
       const goal = raised === o.s ? 1 : 0
-      if (o.actor.energy === goal) continue
+      if (o.actor.energy === goal) {
+        if (!reduce.matches && !animation && !flight && progress === 1) {
+          const beat = time * 0.001 + o.end.x * 1.37 + o.end.z * 2.7
+          o.pose(o.yaw, 0, 0, 0, 0, 0, 0, 0, 0, 0, beat)
+          o.skull.rotation.y += Math.sin(beat * 0.68) ** 15 * 0.145
+        }
+        continue
+      }
       const frac = reduce.matches ? 1 : clamp((time - o.transitionAt) / 365)
       o.actor.energy = T.MathUtils.lerp(o.initial, goal, smooth(frac))
       o.pose(o.yaw)
       if (frac < 1) render()
     }
+    if (
+      !animation &&
+      !flight &&
+      progress === 1 &&
+      !reduce.matches &&
+      !idleTimer &&
+      canvas.isConnected &&
+      !canvas.hidden
+    ) {
+      idleTimer = setTimeout(
+        () => {
+          idleTimer = 0
+          render()
+        },
+        raised ? 72 : 145,
+      )
+    }
     if (animation) {
-      if (animation.start == null) animation.start = time
-      const t = clamp((time - animation.start) / animation.duration)
-      for (let o of objects) if (o.from) moveActor(o, t)
-      if (t < 1) render()
-      else {
-        const done = animation.move.done
+      const a = animation,
+        m = a.move
+      const total = a.duration + (m.finale || 0)
+      if (a.start == null) a.start = time
+      if (!a.paused)
+        a.elapsed +=
+          Math.max(0, Math.min(m.manual || m.duration ? 88 : 250, time - a.start)) * a.rate
+      a.start = time
+      const raw = clamp(a.elapsed / a.duration)
+      // Hold the strike briefly on impact without advancing either actor.
+      const t =
+        m.captured && m.duration && !m.quick
+          ? raw < 0.483
+            ? (raw * 0.531) / 0.483
+            : raw < 0.55
+              ? 0.531
+              : 0.531 + ((raw - 0.55) * 0.469) / 0.45
+          : raw
+      if (!a.landed) {
+        for (const o of objects) if (o.from) moveActor(o, t)
+        if (t >= 0.53 && m.captured && !a.hit) {
+          a.hit = true
+          m.impact?.()
+        }
+        if (raw === 1) {
+          a.landed = true
+          if (a.king) {
+            gate.stop()
+            fx.stop()
+            effects.visible = false
+            if (defender) defender.mesh.visible = defender.shadow.visible = false
+            m.verdict?.()
+          }
+        }
+      }
+      if (a.landed && a.king) {
+        const x = clamp((a.elapsed - a.duration) / m.finale)
+        finale(x)
+        if (x > 0.48 && !a.rang) {
+          a.rang = true
+          m.impact?.(true)
+        }
+      }
+      m.progress?.(clamp(a.elapsed / total))
+      if (a.elapsed < total) {
+        if (!a.paused) render()
+      } else {
+        const done = m.done
         clearBattle()
         done?.()
+        render()
       }
     }
     for (const p of [...particles]) {
@@ -464,7 +677,7 @@ export function createScene(canvas) {
       const c = ((i % 8) - 3.5) * (flip ? -1 : 1)
       v.position.set(i < 8 ? c : -4.13, 0.016, i < 8 ? 4.13 : -c)
     })
-    if (move?.captured) {
+    if (move?.captured && !move.off) {
       const target = move.flags.includes('e') ? move.to[0] + move.from[1] : move.to
       defender = objects.find((o) => o.s == target)
       if (defender) defender.size = defender.mesh.scale.clone()
@@ -503,10 +716,12 @@ export function createScene(canvas) {
         animation = {
           start: null,
           awake: raised === move.from,
-          duration: move.trap ? 2440 : defender ? 1750 : 663,
+          duration: move.duration || (move.off ? 310 : 663),
+          elapsed: 0,
+          rate: 1,
           move,
         }
-        if (move.trap) marker.visible = false
+        if (move.duration) marker.visible = false
         const pulse = mesh(
           ringG,
           new T.MeshBasicMaterial({
@@ -519,7 +734,10 @@ export function createScene(canvas) {
         pulse.start = performance.now() + (move.trap ? 1935 : defender ? 947 : 535)
         pulse.position.copy(end)
         pulse.position.y = 0.065
-        particles.push(pulse)
+        if (move.duration) {
+          scene.remove(pulse)
+          pulse.material.dispose()
+        } else particles.push(pulse)
       }
       const hitBox = new T.Mesh(hitShape, invisible)
       hitBox.position.copy(end)
@@ -542,6 +760,7 @@ export function createScene(canvas) {
         hitBox,
       })
     }
+    if (animation?.move.king) animation.king = objects.find((o) => o.s === move.king)
     render()
   }
   function marks(list) {
@@ -667,6 +886,21 @@ export function createScene(canvas) {
     fly,
     skip,
     location,
+    rate: (value) => {
+      if (animation) {
+        animation.rate = value
+        animation.paused = value === 0
+        animation.start = null
+        render()
+      }
+    },
+    finish: () => {
+      if (animation) {
+        animation.elapsed = Infinity
+        animation.paused = false
+        render()
+      }
+    },
     busy: () => !!animation,
   }
 }

@@ -1,3 +1,4 @@
+import { roles, sequences, speeds, clip, sample } from './battles.js'
 import { api, onlinePanel } from './online.js'
 import { loadActors } from './cast.js'
 import { display } from './showroom.js'
@@ -43,7 +44,7 @@ async function boot() {
     audio ??= new AudioContext()
     if (audio.state == 'suspended') audio.resume()
   }
-  function strike(s, capture = false, check = false, quiet = false) {
+  function strike(s, capture = false, check = false, quiet = false, technique = '') {
     if (!audio || !enabled) return
     let n = [0, 3, 5, 7, 10, 12, 15, 17][s.charCodeAt(0) - 97]
     const f = 110 * 2 ** (n / 12)
@@ -74,6 +75,23 @@ async function boot() {
       note(157, 0.18, 0.035, 0.59, 'sine', 0.22)
       note(f * 1.5, 0.065, 0.17, 1.5)
     }
+    if (technique) {
+      const high = technique[0] === 'w'
+      const root = high ? 293.66 : 207.65
+      const tones = {
+        p: [1, 1.5],
+        n: [1, 2, 1.5],
+        r: [0.25, 0.375, 0.5],
+        b: [2, 3, 4],
+        q: [2, 2.5, 3, 4, 5],
+        k: [0.5, 1, 1.5, 2],
+      }
+      const steps = tones[technique[1]].slice()
+      if (!high) steps.reverse()
+      steps.forEach((v, i) =>
+        note(root * v, 0.046, 0.054 * i, 0.49, high ? 'sine' : 'triangle', high ? 1.004 : 0.68),
+      )
+    }
     if (check) {
       note(f * 1.5, 0.09, 0.26, 1)
       note(2 * f, 0.08, 0.42, 1.5)
@@ -95,9 +113,7 @@ async function boot() {
     }
   }
   let board,
-    flat = false,
-    moveTimer,
-    hitTimer
+    flat = false
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   try {
     await loadActors()
@@ -127,6 +143,256 @@ async function boot() {
     poll = null,
     realmUI,
     networkEpoch = 0
+  let battleSpeed = 'Full',
+    screening = false,
+    army = 'w'
+  try {
+    const v = localStorage.getItem('ubik.battles')
+    if (speeds.includes(v)) battleSpeed = v
+  } catch {}
+  const speedBar = () =>
+    '<div class="row battleChoices">' +
+    speeds
+      .map(
+        (x) =>
+          '<button data-pace="' +
+          x +
+          '" class="choice ' +
+          (battleSpeed === x ? 'chosen' : '') +
+          '" aria-pressed="' +
+          (x === battleSpeed) +
+          '">' +
+          x +
+          '</button>',
+      )
+      .join('') +
+    '</div>'
+  function wireSpeed() {
+    const buttons = panel.querySelectorAll('[data-pace]')
+    for (const button of buttons)
+      button.onclick = () => {
+        battleSpeed = button.dataset.pace
+        try {
+          localStorage.setItem('ubik.battles', battleSpeed)
+        } catch {}
+        for (const b of buttons) {
+          b.classList.toggle('chosen', b === button)
+          b.setAttribute('aria-pressed', String(b === button))
+        }
+      }
+  }
+  function canWatch() {
+    return board && !screening && !board.busy() && !flying && !job && !sending && !drag && !aiTurn()
+  }
+  function replayAt(i, back) {
+    if (!canWatch()) {
+      gallery()
+      return
+    }
+    const m = records[i]
+    if (!m) return
+    showClip(clip(m, records.slice(0, i + 1), 'Full', true), back)
+  }
+  function gallery() {
+    const last = records.findLastIndex((m) => m.captured || m.san.endsWith('#'))
+    const ready = canWatch()
+    const rows = Object.keys(roles)
+      .map(
+        (type) =>
+          '<button class="reel" data-reel="' +
+          type +
+          '" ' +
+          (!ready ? 'disabled' : '') +
+          '><svg viewBox="0 0 45 45"><path d="' +
+          glyphs[type] +
+          '"/></svg><span><small>' +
+          roles[type] +
+          '</small>' +
+          sequences[army][type] +
+          '</span><i></i></button>',
+      )
+      .join('')
+    openPanel(
+      'Battles',
+      '<div id="gallery" class="team-' +
+        army +
+        '">' +
+        '<div class="cap">Battle speed</div>' +
+        speedBar() +
+        (reducedMotion.matches
+          ? '<p class="fine">Reduced motion is on. Only previews and replays animate.</p>'
+          : '') +
+        (last >= 0
+          ? '<button class="lastClip" id="latest" ' +
+            (!ready ? 'disabled' : '') +
+            '><i></i> Replay last battle <b>' +
+            records[last].san +
+            '</b></button>'
+          : '') +
+        '<div class="library"><div class="cap">Finisher gallery</div><div class="teams">' +
+        ['w', 'b']
+          .map(
+            (s) =>
+              '<button data-side="' +
+              s +
+              '" aria-pressed="' +
+              (s === army) +
+              '">' +
+              colorName(s) +
+              '</button>',
+          )
+          .join('') +
+        '</div></div>' +
+        '<div class="reels">' +
+        rows +
+        '</div><button class="reel endReel" data-reel="mate" ' +
+        (!ready ? 'disabled' : '') +
+        '><svg viewBox="0 0 45 45"><path d="' +
+        glyphs.k +
+        '"/></svg><span><small>Checkmate</small>The fallen crown</span><i></i></button>' +
+        (!ready ? '<p class="fine">Previews will be available on your next turn.</p>' : '') +
+        '</div>',
+    )
+    wireSpeed()
+    panel.querySelectorAll('[data-side]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          army = el.dataset.side
+          gallery()
+        }),
+    )
+    panel.querySelectorAll('[data-reel]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          if (!canWatch()) {
+            gallery()
+            return
+          }
+          const role = el.dataset.reel,
+            m = sample(army, role)
+          const take = clip(m, role === 'p' ? [m] : [], 'Full', true)
+          showClip(take, gallery)
+        }),
+    )
+    if ($('latest')) $('latest').onclick = () => replayAt(last, gallery)
+    if (!ready) {
+      const section = $('gallery')
+      function enableReplays() {
+        if (!modal.open || !section.isConnected) return
+        if (canWatch()) gallery()
+        else setTimeout(enableReplays, 330)
+      }
+      setTimeout(enableReplays, 330)
+    }
+  }
+  function showClip(m, after) {
+    if (!m || !board) return
+    initAudio()
+    const fromIntro = intro,
+      wasFlat = flat
+    const oldSelection = selection
+    screening = true
+    modal.close()
+    $('film').style.setProperty('--spill', 0)
+    $('film').hidden = false
+    document.body.classList.add('cinema')
+    $('film').className = 'team-' + m.color
+    $('filmTeam').textContent =
+      (m.manual ? 'REPLAY  /  ' : '') +
+      colorName(m.color) +
+      '   ·   ' +
+      roles[m.promotion || m.piece]
+    $('filmTitle').textContent = m.captured
+      ? sequences[m.color][m.promotion || m.piece]
+      : 'Checkmate'
+    const subtitle =
+      m.secret === 'passage'
+        ? 'Hidden passage'
+        : m.secret === 'coronation'
+          ? 'A crown for a pawn'
+          : m.trap
+            ? 'Trapdoor'
+            : ''
+    $('filmMove').textContent = [m.san, subtitle].filter(Boolean).join('   ·   ')
+    $('filmProgress').style.transform = 'scaleX(0)'
+    $('pauseFilm').hidden = $('rateFilm').hidden = !m.manual
+    let paused = false,
+      rate = 1,
+      skipped = false
+    $('pauseFilm').textContent = 'Pause'
+    $('rateFilm').textContent = '1×'
+    $('pauseFilm').onclick = () => {
+      paused = !paused
+      board.rate(paused ? 0 : rate)
+      $('pauseFilm').textContent = paused ? 'Resume' : 'Pause'
+    }
+    $('rateFilm').onclick = () => {
+      rate = rate === 1 ? 0.5 : rate === 0.5 ? 2 : 1
+      $('rateFilm').textContent = rate + '×'
+      if (!paused) board.rate(rate)
+    }
+    $('endFilm').textContent = m.manual ? 'Close' : 'Skip'
+    $('endFilm').onclick = () => {
+      skipped = true
+      board.finish()
+    }
+    m.impact = (verdict) => {
+      if (!skipped) strike(m.to, true, !!verdict, false, m.color + (m.promotion || m.piece))
+    }
+    m.verdict = () => {
+      $('filmTitle').textContent = 'The fallen crown'
+      $('filmTeam').textContent = colorName(m.color) + '   ·   Checkmate'
+      $('filmMove').textContent = m.san
+    }
+    m.progress = (v) => {
+      $('filmProgress').style.transform = 'scaleX(' + v + ')'
+    }
+    m.done = () => {
+      screening = false
+      document.body.classList.remove('cinema')
+      $('film').hidden = true
+      selection = oldSelection
+      flat = wasFlat
+      if (fromIntro) {
+        board.update(game.board().flat().filter(Boolean), false)
+        board.preview()
+      } else draw()
+      after?.()
+    }
+    flat = false
+    $('scene').hidden = false
+    $('flat').hidden = true
+    showWorld()
+    board.fly(0, () => {})
+    const flip = m.manual && fromIntro ? false : reverse
+    const position = (fen) => new Chess(fen).board().flat().filter(Boolean)
+    board.update(position(m.before), flip)
+    board.marks([])
+    board.update(position(m.after), flip, m)
+    strike(m.from, false, false, true)
+  }
+  function present(m, done) {
+    const movie = !flat && !modal.open && !reducedMotion.matches && clip(m, records, battleSpeed)
+    if (movie) {
+      showClip(movie, done)
+      return
+    }
+    draw({ ...m, off: !!m.captured })
+    strike(m.to, !!m.captured, game.inCheck())
+    done?.()
+  }
+  function replayButton() {
+    if (!board || !records.some((m) => m.captured || m.san.endsWith('#'))) return
+    const button = document.createElement('button')
+    button.className = 'venue'
+    button.textContent = 'Replay last battle'
+    const idx = records.findLastIndex((m) => m.captured || m.san.endsWith('#'))
+    button.onclick = () =>
+      replayAt(idx, () => {
+        $('history').click()
+      })
+    panel.append(button)
+  }
   function venue(id) {
     locationId = id
     board?.location(id)
@@ -177,6 +443,7 @@ async function boot() {
             ' pts</p><button class="primary" id="standings">Leaderboard</button>',
         )
         $('standings').onclick = realmUI.open
+        replayButton()
       },
       board?.busy() ? 2550 : 150,
     )
@@ -193,21 +460,19 @@ async function boot() {
     if (last) {
       selection = null
       targets = []
-      last.trap =
-        !!last.captured &&
-        (last.flags.includes('e') || records.filter((x) => x.captured).length % 5 === 1)
-      draw(last)
-      if (!flat && last.captured && !reducedMotion.matches)
-        hitTimer = setTimeout(() => strike(last.to, true, game.inCheck()), last.trap ? 1280 : 910)
-      else strike(last.to, !!last.captured, game.inCheck())
+      present(last, () => {
+        onlineStatus()
+        if (next.result) finishOnline()
+      })
+    } else {
+      onlineStatus()
+      if (next.result) finishOnline()
     }
-    onlineStatus()
-    if (next.result) finishOnline()
   }
   async function sync(m) {
     if (!online || online.result || sending) return
     clearTimeout(poll)
-    if (!m && (flying || (!flat && board.busy()))) {
+    if (!m && (screening || flying || (!flat && board.busy()))) {
       poll = setTimeout(() => sync(), 300)
       return
     }
@@ -276,8 +541,6 @@ async function boot() {
     clearTimeout(poll)
     networkEpoch++
     sending = false
-    clearTimeout(moveTimer)
-    clearTimeout(hitTimer)
     if (job) {
       job.worker?.terminate()
       clearTimeout(job.timer)
@@ -414,36 +677,29 @@ async function boot() {
     const move = game.move(m)
     shine = performance.now()
     records.push(move)
-    move.trap =
-      !!move.captured &&
-      (move.flags.includes('e') || records.filter((x) => x.captured).length % 5 === 1)
     selection = null
     targets = []
-    draw(move)
-    const duel = move.captured && !flat && !reducedMotion.matches
-    if (duel) {
-      strike(move.from, false, false, true)
-      hitTimer = setTimeout(() => strike(move.to, true, game.inCheck()), move.trap ? 1280 : 910)
-    } else strike(move.to, !!move.captured, game.inCheck())
-    const end = result()
-    if (end)
-      overTimer = setTimeout(
-        () => {
-          if (modal.open) return
-          openPanel(
-            end[0],
-            '<p>' +
-              end[1] +
-              ' · ' +
-              Math.ceil(records.length / 2) +
-              ' moves</p><button class="primary" id="again">Play again</button>',
-          )
-          $('again').onclick = () => reset(mode, level, human)
-        },
-        duel ? (move.trap ? 2560 : 1830) : 800,
-      )
-    else if (duel) moveTimer = setTimeout(computer, move.trap ? 2350 : 1540)
-    else computer()
+    present(move, () => {
+      const end = result()
+      if (end)
+        overTimer = setTimeout(
+          () => {
+            if (modal.open) return
+            openPanel(
+              end[0],
+              '<p>' +
+                end[1] +
+                ' · ' +
+                Math.ceil(records.length / 2) +
+                ' moves</p><button class="primary" id="again">Play again</button>',
+            )
+            $('again').onclick = () => reset(mode, level, human)
+            replayButton()
+          },
+          board?.busy() ? 760 : 185,
+        )
+      else computer()
+    })
   }
   function submit(s) {
     let m = targets.find((a) => a.to == s)
@@ -547,37 +803,15 @@ async function boot() {
     initAudio()
     reset(0, 1, 'b')
   }
-  let reverseDemo = false
-  $('demo').onclick = () => {
-    if (!board || board.busy()) return
-    initAudio()
-    const sample = new Chess(
-      reverseDemo ? '4k3/8/8/3q4/4N3/8/8/4K3 b - - 0 1' : '4k3/8/8/4b3/8/8/4R3/4K3 w - - 0 1',
-    )
-    const pieces = () => sample.board().flat().filter(Boolean)
-    board.fly(0, () => {})
-    board.update(pieces(), false)
-    const m = sample.move(reverseDemo ? 'Qxe4' : 'Rxe5')
-    reverseDemo = !reverseDemo
-    $('launch').hidden = true
-    document.body.classList.add('flying')
-    board.update(pieces(), false, {
-      ...m,
-      trap: true,
-      done: () => {
-        document.body.classList.remove('flying')
-        $('launch').hidden = false
-        $('demo').lastChild.textContent = 'Replay capture'
-        board.update(game.board().flat().filter(Boolean), false)
-      },
-    })
-    hitTimer = setTimeout(() => strike(m.to, true), 1280)
-  }
+  $('demo').onclick = gallery
+  $('battles').onclick = gallery
+  $('demo').hidden = $('battles').hidden = !board
   $('configure').onclick = () => $('new').click()
 
   table.onpointerdown = (e) => {
     if (
       intro ||
+      screening ||
       flying ||
       (!flat && board.busy()) ||
       !e.isPrimary ||
@@ -605,7 +839,7 @@ async function boot() {
     if (!drag.same) select(s)
   }
   table.onpointermove = (e) => {
-    if (intro || flying || (!flat && board.busy()) || !e.isPrimary) return
+    if (intro || screening || flying || (!flat && board.busy()) || !e.isPrimary) return
     if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
       drag.moved = true
       if (flat) {
@@ -665,20 +899,34 @@ async function boot() {
     draw()
   }
   $('history').onclick = () => {
+    const watch = !!board
+    function item(i) {
+      const m = records[i]
+      if (m && watch && (m.captured || m.san.endsWith('#')))
+        return (
+          '<button class="watchMove" data-clip="' +
+          i +
+          '" aria-label="Replay ' +
+          m.san +
+          '">' +
+          m.san +
+          ' <i></i></button>'
+        )
+      return '<span>' + (m?.san || '') + '</span>'
+    }
     let html = '<div class="moves">'
     for (let i = 0; i < records.length; i += 2)
       html +=
-        '<div class="move"><span>' +
-        (i / 2 + 1) +
-        '.</span><span>' +
-        records[i].san +
-        '</span><span>' +
-        (records[i + 1]?.san || '') +
-        '</span></div>'
+        '<div class="move"><span>' + (i / 2 + 1) + '.</span>' + item(i) + item(i + 1) + '</div>'
     openPanel(
       'Move history',
       records.length ? html + '</div>' : '<p>Make a move to start the score sheet.</p>',
     )
+    panel
+      .querySelectorAll('[data-clip]')
+      .forEach(
+        (btn) => (btn.onclick = () => replayAt(+btn.dataset.clip, () => $('history').click())),
+      )
     if (records.length) panel.firstChild.scrollTop = panel.firstChild.scrollHeight
   }
   $('new').onclick = () => {
@@ -728,11 +976,13 @@ async function boot() {
                 'Your opponent chooses the venue',
               ][options[2]] +
               '</div>') +
+          (board ? '<h3>Battle speed</h3>' + speedBar() : '') +
           '<button class="primary" id="start">Start game</button><div class="version">UBIK CHESS v' +
           document.querySelector('meta[name="application-version"]').content +
           '</div>',
       )
-      panel.querySelectorAll('.choice').forEach(
+      wireSpeed()
+      panel.querySelectorAll('[data-group]').forEach(
         (b) =>
           (b.onclick = () => {
             options[b.dataset.group] = Number(b.dataset.index)
@@ -801,6 +1051,14 @@ async function boot() {
     )
   document.onkeydown = (e) => {
     if (modal.open || e.repeat) return
+    if (screening) {
+      if (e.key === 'Escape' || e.key === ' ') {
+        e.preventDefault()
+        if (e.key === ' ' && !$('pauseFilm').hidden) $('pauseFilm').click()
+        else $('endFilm').click()
+      }
+      return
+    }
     if (flying && ['Escape', ' '].includes(e.key)) {
       e.preventDefault()
       $('skip').click()
