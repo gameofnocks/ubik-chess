@@ -1,0 +1,720 @@
+import { loadActors } from './cast.js'
+import { display } from './showroom.js'
+import { Chess } from 'chess.js'
+import { createScene } from './scene.js'
+async function boot() {
+  const $ = (id) => document.getElementById(id)
+  const icons = {
+    pieces: 'M4 20h16v2H4z M6 18c0-5 5-6 6-10l-5 4-3-2 2-4 4-3V1l3 2 2-1c4 3 5 10 4 16z M9 7h.2',
+    sound: 'M11 4 5 9H2v6h3l6 5z M15 8q4 4 0 8 M18 5q7 7 0 14',
+    mute: 'M11 4 5 9H2v6h3l6 5z M16 9l6 6m0-6-6 6',
+    full: 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
+    exit: 'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5',
+    view: 'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5m-9 5v10',
+    grid: 'M4 4H20V20H4Z M4 12h16M12 4v16',
+    undo: 'M9 4 3 10l6 6 M3 10h10q8 0 8 7v2',
+    flip: 'M3 9a9.5 9.5 0 0 1 17-3l1 2 M21 3v5h-5M21 15A9.5 9.5 0 0 1 4 18l-1-2 M3 21v-5h5',
+    history: 'M3 11a9 9 0 1 1 2 7M3 5v6h6 M12 7v5l3 2',
+    close: 'M6 6l12 12M6 18 18 6',
+    tick: 'm4 12 5 5L20 6',
+  }
+  function svg(key) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[key] + '"/></svg>'
+  }
+  function control(id, label, icon = id) {
+    $(id).innerHTML = svg(icon)
+    $(id).title = label
+    $(id).setAttribute('aria-label', label)
+  }
+  const glyphs = {
+    p: 'M8 36Q8 30 14 28 Q18 25 18 21 Q11 15 18 11 A5 5 0 1 1 27 11 Q34 15 27 21 Q27 25 31 28 Q37 30 37 36Z',
+    r: 'M8 38V34L12 30V17L8 13V6H14V10H19V6H26V10H31V6H37V13L33 17V30L37 34V38Z M12 17H33M12 30H33M8 34H37',
+    b: 'M8 37 Q12 33 19 32L17 29Q7 23 14 15L20 9 A3 3 0 1 1 25 9L31 15Q38 23 28 29L26 32Q33 33 37 37Z M16 28H29M18 32H27 M22 14V23M18 18H26',
+    n: 'M8 38Q9 30 20 24L21 19L13 24L7 22L8 16L15 10L15 5L21 8L24 5L25 9Q38 12 37 38Z M14 16L16 15 M26 14Q33 20 32 33 M9 34H37',
+    q: 'M9 33 5 12 15 23 13 9 20 21 22.5 6 25 21 32 9 30 23 40 12 36 33 37 38H8Z M9 32Q22 28 36 32 M9 35H36 M3 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M11 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M20.5 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M30 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M38 10a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
+    k: 'M20 3H25V7H29V11H25V14Q31 15 28 20 Q39 12 40 23 Q40 28 35 32V38H10V32 Q5 28 5 23 Q6 12 17 20 Q14 15 20 14V11H16V7H20Z M17 20L22.5 29 28 20 M10 32Q22 26 35 32M10 35Q22 30 35 35',
+  }
+  const pieceNames = { p: 'pawn', k: 'king', q: 'queen', b: 'bishop', r: 'rook', n: 'knight' }
+  let audio,
+    enabled = true
+  function initAudio() {
+    if (!enabled || !window.AudioContext) return
+    audio ??= new AudioContext()
+    if (audio.state == 'suspended') audio.resume()
+  }
+  function strike(s, capture = false, check = false, quiet = false) {
+    if (!audio || !enabled) return
+    let n = [0, 3, 5, 7, 10, 12, 15, 17][s.charCodeAt(0) - 97]
+    const f = 110 * 2 ** (n / 12)
+    function note(hz, v, delay, duration, wave = 'sine', drop = 1) {
+      const o = audio.createOscillator(),
+        gain = audio.createGain(),
+        t = audio.currentTime + delay
+      o.type = wave
+      o.frequency.setValueAtTime(hz, t)
+      o.frequency.exponentialRampToValueAtTime(hz * drop, t + duration)
+      gain.gain.setValueAtTime(0.0001, t)
+      gain.gain.exponentialRampToValueAtTime(v, t + 0.006)
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+      o.connect(gain)
+      gain.connect(audio.destination)
+      o.start(t)
+      o.stop(t + duration + 0.01)
+    }
+    if (quiet) {
+      note(f * 2, 0.049, 0, 0.4)
+      return
+    }
+    note(690, 0.089, 0, 0.089, 'triangle', 0.28)
+    note(f / 2, 0.147, 0.01, 1.66)
+    note(f, 0.084, 0.013, 0.93)
+    note(f * 2, 0.032, 0.12, 1.25)
+    if (capture) {
+      note(157, 0.18, 0.035, 0.59, 'sine', 0.22)
+      note(f * 1.5, 0.065, 0.17, 1.5)
+    }
+    if (check) {
+      note(f * 1.5, 0.09, 0.26, 1)
+      note(2 * f, 0.08, 0.42, 1.5)
+    }
+  }
+  const modal = $('modal'),
+    panel = $('panel')
+  function openPanel(heading, html) {
+    $('heading').textContent = heading
+    panel.innerHTML = html
+    if (!modal.open) modal.showModal()
+  }
+  $('close').onclick = () => modal.close()
+  modal.onclick = (e) => {
+    if (e.target === modal) {
+      let r = modal.getBoundingClientRect()
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+        modal.close()
+    }
+  }
+  let board,
+    flat = false,
+    moveTimer,
+    hitTimer
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  try {
+    await loadActors()
+    board = createScene($('scene'))
+  } catch (err) {
+    console.warn(err)
+    flat = true
+    $('view').hidden = true
+  }
+  const game = new Chess(),
+    levels = ['Easy', 'Medium', 'Hard'],
+    venues = ['Quiet Pavilions', 'Cooling Lakes']
+  let mode = 0,
+    level = 1,
+    human = 'w',
+    reverse = false,
+    locationId = 0,
+    selection = null,
+    targets = [],
+    records = [],
+    job = null,
+    drag = null,
+    overTimer
+  const colorName = (c) => (c == 'w' ? 'UBIK' : 'AIXBT')
+  const aiTurn = () => !mode && game.turn() != human && !game.isGameOver()
+  const aiURL = URL.createObjectURL(
+    new Blob([JSON.parse($('worker').textContent)], { type: 'text/javascript' }),
+  )
+  function cancel() {
+    clearTimeout(moveTimer)
+    clearTimeout(hitTimer)
+    if (job) {
+      job.worker?.terminate()
+      clearTimeout(job.timer)
+      job = null
+    }
+    clearTimeout(overTimer)
+  }
+  function computer() {
+    if (!aiTurn() || job) return
+    const token = (job = {}),
+      start = performance.now()
+    function respond(move) {
+      if (job !== token) return
+      token.worker?.terminate()
+      clearTimeout(token.timer)
+      token.timer = setTimeout(
+        () => {
+          if (job === token) {
+            job = null
+            play(move)
+          }
+        },
+        Math.max(0, 830 + level * 110 - (performance.now() - start)),
+      )
+    }
+    function fallback() {
+      const a = game.moves({ verbose: true })
+      respond(a.find((x) => x.captured) || a[Math.floor(Math.random() * a.length)])
+    }
+    token.timer = setTimeout(fallback, 4500)
+    try {
+      token.worker = new Worker(aiURL)
+      token.worker.onmessage = ({ data }) => respond(data)
+      token.worker.onerror = fallback
+      token.worker.postMessage([game.fen(), level])
+    } catch {
+      fallback()
+    }
+  }
+  function result() {
+    if (game.isCheckmate()) return [(game.turn() == 'w' ? 'AIXBT' : 'UBIK') + ' wins', 'Checkmate']
+    if (game.isDraw())
+      return [
+        'Draw',
+        game.isStalemate()
+          ? 'Stalemate'
+          : game.isInsufficientMaterial()
+            ? 'Insufficient material'
+            : game.isThreefoldRepetition()
+              ? 'Threefold repetition'
+              : 'Fifty-move rule',
+      ]
+  }
+  function highlight() {
+    const list = [],
+      last = records.at(-1)
+    if (last) list.push([last.from, 'last'], [last.to, 'last'])
+    if (game.inCheck())
+      list.push([
+        game
+          .board()
+          .flat()
+          .find((p) => p?.type == 'k' && p.color == game.turn()).square,
+        'check',
+      ])
+    if (selection) list.push([selection, 'selected'], [selection, 'ring'])
+    for (const m of targets) list.push([m.to, m.captured ? 'ring' : 'dot'])
+    if (flat) {
+      for (const node of $('flat').children)
+        node.classList.remove('last', 'check', 'selected', 'ring', 'dot')
+      for (const [s, k] of list) $(s).classList.add(k)
+    } else board.marks(list)
+  }
+  function draw(move) {
+    showWorld()
+    $('flat').hidden = !flat
+    $('scene').hidden = flat
+    control('view', flat ? '3D view' : 'Overhead view', flat ? 'view' : 'grid')
+    if (flat) {
+      $('flat').innerHTML = ''
+      for (let i = 0; i < 64; i++) {
+        let n = reverse ? 63 - i : i,
+          s = 'abcdefgh'[n % 8] + (8 - (n >> 3)),
+          p = game.get(s)
+        const d = document.createElement('div')
+        d.id = s
+        d.className = 'cell ' + (((n % 8) + (n >> 3)) % 2 ? 'dark ' : '') + (p?.color || '')
+        d.setAttribute(
+          'aria-label',
+          s + (p ? ' ' + colorName(p.color) + ' ' + pieceNames[p.type] : ''),
+        )
+        d.innerHTML =
+          (p ? '<svg viewBox="0 0 45 45"><path d="' + glyphs[p.type] + '"/></svg>' : '') +
+          (i % 8 ? '' : '<small>' + s[1] + '</small>') +
+          (i < 56 ? '' : '<small class="file">' + s[0] + '</small>')
+        $('flat').append(d)
+      }
+    } else
+      board.update(
+        game.board().flat().filter(Boolean),
+        reverse,
+        reducedMotion.matches ? null : move,
+      )
+    highlight()
+    const end = result()
+    $('state').textContent = end
+      ? end[0]
+      : (game.inCheck() ? 'Check · ' : '') +
+        (mode
+          ? colorName(game.turn()) + ' to move'
+          : aiTurn()
+            ? colorName(game.turn()) + ' thinking…'
+            : 'Your move')
+    $('light').className = (game.turn() == 'b' ? 'black ' : '') + (aiTurn() ? 'busy' : '')
+    $('info').textContent = end
+      ? end[1]
+      : mode
+        ? 'Local game  ·  Move ' + game.moveNumber()
+        : colorName(human) + ' vs ' + colorName(human == 'w' ? 'b' : 'w') + '  ·  ' + levels[level]
+    $('undo').disabled = records.length < (!mode && human == 'b' ? 2 : 1)
+  }
+  function select(s) {
+    selection = s
+    targets = s ? game.moves({ square: s, verbose: true }) : []
+    highlight()
+    if (s) strike(s, false, false, true)
+  }
+  function play(m) {
+    const move = game.move(m)
+    shine = performance.now()
+    records.push(move)
+    selection = null
+    targets = []
+    draw(move)
+    const duel = move.captured && !flat && !reducedMotion.matches
+    if (duel) {
+      strike(move.from, false, false, true)
+      hitTimer = setTimeout(() => strike(move.to, true, game.inCheck()), 910)
+    } else strike(move.to, !!move.captured, game.inCheck())
+    const end = result()
+    if (end)
+      overTimer = setTimeout(
+        () => {
+          if (modal.open) return
+          openPanel(
+            end[0],
+            '<p>' +
+              end[1] +
+              ' · ' +
+              Math.ceil(records.length / 2) +
+              ' moves</p><button class="primary" id="again">Play again</button>',
+          )
+          $('again').onclick = () => reset(mode, level, human)
+        },
+        duel ? 1830 : 800,
+      )
+    else if (duel) moveTimer = setTimeout(computer, 1540)
+    else computer()
+  }
+  function submit(s) {
+    let m = targets.find((a) => a.to == s)
+    if (!m) return false
+    if (m.promotion) {
+      openPanel(
+        'Promotion',
+        '<div class="row">' +
+          ['q', 'r', 'b', 'n']
+            .map(
+              (t) => '<button class="choice" data-type="' + t + '">' + pieceNames[t] + '</button>',
+            )
+            .join('') +
+          '</div>',
+      )
+      panel.querySelectorAll('button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            modal.close()
+            play({ from: selection, to: s, promotion: b.dataset.type })
+          }),
+      )
+    } else play(m)
+    return true
+  }
+  function reset(a, b, c) {
+    cancel()
+    modal.close()
+    mode = a
+    level = b
+    human = c
+    reverse = !mode && human == 'b'
+    records = []
+    selection = null
+    targets = []
+    game.reset()
+    startFlight()
+  }
+  function pick(e, base = false) {
+    if (!flat) return board.pick(e.clientX, e.clientY, base)
+    return document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell')?.id
+  }
+  let intro = !!board,
+    flying = false
+  const table = $('table')
+  function showWorld() {
+    document.body.classList.toggle('world', !flat && !!board && locationId === 0)
+  }
+  function startFlight() {
+    const overhead = flat,
+      first = intro
+    intro = false
+    $('place').disabled = false
+    document.body.classList.remove('intro')
+    $('launch').hidden = true
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!board || locationId !== 0 || reduced) {
+      board?.fly(0, () => {})
+      draw()
+      computer()
+      return
+    }
+    flying = true
+    flat = false
+    draw()
+    document.body.classList.add('flying')
+    $('skip').hidden = false
+    if (enabled && audio) {
+      const bus = audio.createGain(),
+        now = audio.currentTime
+      bus.connect(audio.destination)
+      bus.gain.setValueAtTime(0.0001, now)
+      bus.gain.linearRampToValueAtTime(0.043, now + 1.5)
+      bus.gain.exponentialRampToValueAtTime(0.0001, now + 3.75)
+      for (const f of [55, 82.4, 110, 164.81, 220.3]) {
+        const osc = audio.createOscillator()
+        osc.frequency.value = f
+        osc.connect(bus)
+        osc.start()
+        osc.stop(now + 3.8)
+      }
+      $('skip').onclick = () => {
+        bus.disconnect()
+        board.skip()
+      }
+    } else $('skip').onclick = () => board.skip()
+    board.fly(first ? 4800 : 3900, () => {
+      flying = false
+      flat = overhead
+      document.body.classList.remove('flying')
+      $('skip').hidden = true
+      draw()
+      computer()
+    })
+  }
+  $('play').onclick = () => {
+    initAudio()
+    reset(0, 1, 'w')
+  }
+  $('configure').onclick = () => $('new').click()
+
+  table.onpointerdown = (e) => {
+    if (
+      intro ||
+      flying ||
+      (!flat && board.busy()) ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      aiTurn() ||
+      game.isGameOver()
+    )
+      return
+    initAudio()
+    let s = pick(e),
+      ground = pick(e, true)
+    if (
+      selection &&
+      (submit(s) ||
+        (s != ground && s != selection && game.get(s)?.color != game.turn() && submit(ground)))
+    )
+      return
+    if (!s || game.get(s)?.color != game.turn()) {
+      select(null)
+      return
+    }
+    drag = { s, x: e.clientX, y: e.clientY, same: selection === s }
+    table.setPointerCapture(e.pointerId)
+    if (!drag.same) select(s)
+  }
+  table.onpointermove = (e) => {
+    if (intro || flying || (!flat && board.busy()) || !e.isPrimary) return
+    if (drag && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+      drag.moved = true
+      if (flat) {
+        const icon = $(drag.s).querySelector('svg')
+        icon.style.transform =
+          'translate(' + (e.clientX - drag.x) + 'px,' + (e.clientY - drag.y) + 'px)'
+        icon.style.zIndex = 5
+        icon.style.pointerEvents = 'none'
+      } else board.drag(drag.s, e.clientX, e.clientY)
+    }
+    if (e.pointerType == 'mouse') {
+      let s = pick(e)
+      if (!flat)
+        board.point(
+          drag
+            ? pick(e, true)
+            : !job && ((s && game.get(s)?.color == game.turn()) || targets.some((a) => a.to == s))
+              ? s
+              : null,
+        )
+      table.style.cursor = drag
+        ? 'grabbing'
+        : s && !job && (game.get(s)?.color == game.turn() || targets.some((a) => a.to == s))
+          ? 'pointer'
+          : 'default'
+    }
+  }
+  table.onpointerleave = () => board?.point(null)
+  table.onpointerup = (e) => {
+    if (!e.isPrimary || !drag) return
+    const d = drag
+    drag = null
+    if (d.moved) {
+      const s = pick(e, true)
+      draw()
+      if (s != d.s && !submit(s)) select(null)
+    } else if (d.same) select(null)
+    table.style.cursor = 'default'
+  }
+  table.onpointercancel = () => {
+    drag = null
+    draw()
+  }
+  $('flip').onclick = () => {
+    reverse = !reverse
+    draw()
+  }
+  $('undo').onclick = () => {
+    if ($('undo').disabled) return
+    cancel()
+    do {
+      game.undo()
+      records.pop()
+    } while (!mode && game.turn() != human && records.length)
+    selection = null
+    targets = []
+    draw()
+  }
+  $('history').onclick = () => {
+    let html = '<div class="moves">'
+    for (let i = 0; i < records.length; i += 2)
+      html +=
+        '<div class="move"><span>' +
+        (i / 2 + 1) +
+        '.</span><span>' +
+        records[i].san +
+        '</span><span>' +
+        (records[i + 1]?.san || '') +
+        '</span></div>'
+    openPanel(
+      'Move history',
+      records.length ? html + '</div>' : '<p>Make a move to start the score sheet.</p>',
+    )
+    if (records.length) panel.firstChild.scrollTop = panel.firstChild.scrollHeight
+  }
+  $('new').onclick = () => {
+    const options = [mode, level, human == 'w' ? 0 : 1]
+    function choices() {
+      const groups = [
+        ['Opponent', 'Computer', 'Local player'],
+        ['Difficulty', ...levels],
+        ['Play as', 'UBIK', 'AIXBT', 'Random'],
+      ]
+      openPanel(
+        'New game',
+        groups
+          .map(([label, ...vals], i) =>
+            i && options[0]
+              ? ''
+              : '<h3>' +
+                label +
+                '</h3><div class="row">' +
+                vals
+                  .map(
+                    (v, j) =>
+                      '<button data-group="' +
+                      i +
+                      '" data-index="' +
+                      j +
+                      '" class="choice ' +
+                      (j == options[i] ? 'chosen' : '') +
+                      '">' +
+                      v +
+                      '</button>',
+                  )
+                  .join('') +
+                '</div>',
+          )
+          .join('') +
+          '<button class="primary" id="start">Start game</button><div class="version">UBIK CHESS v' +
+          document.querySelector('meta[name="application-version"]').content +
+          '</div>',
+      )
+      panel.querySelectorAll('.choice').forEach(
+        (b) =>
+          (b.onclick = () => {
+            options[b.dataset.group] = Number(b.dataset.index)
+            choices()
+          }),
+      )
+      $('start').onclick = () => {
+        initAudio()
+        reset(options[0], options[1], ['w', 'b', Math.random() < 0.5 ? 'w' : 'b'][options[2]])
+      }
+    }
+    choices()
+  }
+  $('place').onclick = () => {
+    openPanel(
+      'Location',
+      venues
+        .map(
+          (v, i) =>
+            '<button class="venue ' +
+            (i == locationId ? 'chosen' : '') +
+            '">' +
+            v +
+            (i == locationId ? svg('tick') : '') +
+            '</button>',
+        )
+        .join(''),
+    )
+    panel.querySelectorAll('button').forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          locationId = i
+          board?.location(i)
+          showWorld()
+          $('venue').textContent = venues[i]
+          document.body.classList.toggle('lake', !!i)
+          modal.close()
+        }),
+    )
+  }
+  $('view').onclick = () => {
+    flat = !flat
+    draw()
+  }
+  function audioControl() {
+    control('sound', enabled ? 'Mute sound' : 'Enable sound', enabled ? 'sound' : 'mute')
+  }
+  $('sound').onclick = () => {
+    enabled = !enabled
+    audioControl()
+    if (enabled) {
+      initAudio()
+      strike('c4')
+    } else audio?.suspend()
+  }
+  $('full').hidden = !document.fullscreenEnabled
+  $('full').onclick = () =>
+    document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+  document.onfullscreenchange = () =>
+    control(
+      'full',
+      document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen',
+      document.fullscreenElement ? 'exit' : 'full',
+    )
+  document.onkeydown = (e) => {
+    if (modal.open || e.repeat) return
+    if (flying && ['Escape', ' '].includes(e.key)) {
+      e.preventDefault()
+      $('skip').click()
+      return
+    }
+    if (intro && ['Enter', ' '].includes(e.key) && document.activeElement === document.body) {
+      e.preventDefault()
+      $('play').click()
+      return
+    }
+    if (e.key == 'Escape') select(null)
+  }
+  control('full', 'Fullscreen')
+  control('flip', 'Flip board')
+  control('undo', 'Undo move')
+  control('history', 'Move history')
+  control('close', 'Close')
+  audioControl()
+  draw()
+  if (intro) {
+    $('launch').hidden = false
+    document.body.classList.add('intro')
+    board.preview()
+    $('place').disabled = true
+    $('play').addEventListener('click', () => {
+      $('place').disabled = false
+    })
+  }
+  control('pieces', 'Pieces')
+  $('pieces').hidden = !board
+  let roleIndex = 0
+  $('pieces').onclick = () => {
+    const order = 'kqnbrp'
+    openPanel(
+      'Pieces',
+      '<div id="models"></div><div id="castnames"><span>UBIK</span><span>AIXBT</span></div><div class="showRole"><button class="round" id="prev" aria-label="Previous piece"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><div id="role"></div><p class="rotateHint">Drag to rotate</p></div><button class="round" id="next" aria-label="Next piece"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>',
+    )
+    function page(dir) {
+      roleIndex = (roleIndex + dir + 6) % 6
+      const type = order[roleIndex]
+      $('role').textContent = pieceNames[type]
+      display($('models'), type)
+    }
+    $('prev').onclick = () => page(-1)
+    $('next').onclick = () => page(1)
+    panel.onkeydown = (e) => {
+      if ($('models') && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+        page(e.key == 'ArrowLeft' ? -1 : 1)
+    }
+    page(0)
+  }
+  const dust = $('dust'),
+    ctx = dust.getContext('2d')
+  function resize() {
+    dust.width = innerWidth
+    dust.height = innerHeight
+    board?.resize()
+  }
+  resize()
+  window.onresize = resize
+  let stars = Array.from({ length: 110 }, () => [
+    Math.random(),
+    Math.random() * 0.38,
+    Math.random() * 7,
+    Math.random() * 0.9 + 0.35,
+  ])
+  let lastTime = 0
+  let shine = 0
+  function beacon(t, w, h) {
+    if (w / h <= 1 || w / h > 2 || w <= 680) return
+    let x = locationId ? 0.083 : 0.071,
+      y = locationId ? 0.305 : 0.569
+    const strength = 0.5 + 0.24 * Math.sin(t * 0.0016) + Math.max(0, 1 - (t - shine) / 1300)
+    const glow = ctx.createRadialGradient(w * x, h * y, 0, w * x, h * y, w * 0.106)
+    glow.addColorStop(0, 'rgba(255,73,18,.27)')
+    glow.addColorStop(0.4, 'rgba(255,75,18,.21)')
+    glow.addColorStop(1, 'rgba(255,80,5,0)')
+    ctx.globalAlpha = Math.min(1, strength)
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, w * 0.2, h)
+    if (locationId) {
+      ctx.fillStyle = '#ffae73'
+      for (let i = 0; i < 45; i++) {
+        let f = (i * 0.618) % 1
+        ctx.globalAlpha = 0.16 * (0.5 + 0.5 * Math.sin(i + t * 0.003))
+        ctx.fillRect(
+          w * (i % 2 ? 0.082 : 0.694) + Math.sin(i * 42) * w * 0.04,
+          h * (0.53 + f * 0.42),
+          w * (0.003 + f * 0.02),
+          1 + f,
+        )
+      }
+    }
+  }
+
+  function flicker(t) {
+    requestAnimationFrame(flicker)
+    if (t - lastTime < 44 || document.hidden || document.body.classList.contains('world')) return
+    lastTime = t
+    const w = dust.width,
+      h = dust.height
+    ctx.clearRect(0, 0, w, h)
+    beacon(t, w, h)
+    ctx.fillStyle = '#fffbef'
+    for (const [x, y, a, r] of stars) {
+      ctx.globalAlpha = (0.4 + 0.34 * Math.sin(t * 0.0016 + a)) * (1 - y * 2)
+      ctx.beginPath()
+      ctx.arc(w * x, h * y, r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(flicker)
+
+  $('loading').remove()
+}
+boot().catch((error) => {
+  console.error(error)
+  document.getElementById('loading').textContent = 'Unable to prepare pieces. Reload to try again.'
+})

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="application-version" content="@@version" />
+    <title>UBIK CHESS</title>
+    <style>@@styles</style>
+  </head>
+  <body>
+    <script type="model/gltf-binary" id="ubikActor">
+      @@ubik
+    </script>
+    <script type="model/gltf-binary" id="aixbtActor">
+      @@aixbt
+    </script>
+    <div id="loading">Preparing the armies…</div>
+    <div id="bg"></div>
+    <div id="shade"></div>
+    <canvas id="dust"></canvas>
+    <div id="table" aria-label="Chessboard">
+      <canvas id="scene"></canvas>
+      <div id="flat" hidden></div>
+    </div>
+    <header>
+      <div>
+        <h1>UBIK <span>CHESS</span></h1>
+        <button id="place" title="Change location">
+          <span id="venue">Quiet Pavilions</span><i></i>Ubikistan<svg viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <nav>
+        <button class="round" id="pieces"></button><button class="round" id="sound"></button
+        ><button class="round" id="view"></button><button class="round" id="full"></button>
+      </nav>
+    </header>
+    <footer>
+      <button class="primary" id="new">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke-width="2.4" /></svg>New game
+      </button>
+      <div id="status" role="status">
+        <div id="turn"><i id="light"></i><span id="state"></span></div>
+        <div id="info"></div>
+      </div>
+      <nav>
+        <button class="round" id="undo"></button><button class="round" id="flip"></button
+        ><button class="round" id="history"></button>
+      </nav>
+    </footer>
+    <div id="launch" hidden>
+      <button class="primary" id="play">
+        <svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" /></svg>Play</button
+      ><button id="configure" aria-label="Game settings" title="Game settings" class="round">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
+          <circle cx="8.5" cy="7" r="2.5" />
+          <circle cx="15.5" cy="17" r="2.5" />
+        </svg>
+      </button>
+    </div>
+    <button id="skip" hidden>
+      Skip <svg viewBox="0 0 24 24"><path d="m6 5 10 7-10 7zM19 5v14" /></svg>
+    </button>
+    <dialog id="modal">
+      <button class="round" id="close"></button>
+      <h2 id="heading"></h2>
+      <div id="panel"></div>
+    </dialog>
+    <!-- Official creator model from https://ubik.gold/studio/map#quietPavilions
+https://studio-assets.ubikistan.workers.dev/9fe80b1f19f8dbd41767fd38/map/quiet-pavilions.glb -->
+    <script id="pavilions" type="model/gltf-binary">
+      @@glb
+    </script>
+    <script id="worker" type="application/json">
+      @@ai
+    </script>
+    <script>
+      @@main
+    </script>
+    <!--
+@@licenses
+-->
+  </body>
+</html>

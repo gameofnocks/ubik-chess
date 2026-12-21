@@ -1,0 +1,24 @@
+{
+  "name": "ubik-chess",
+  "version": "1.0.0",
+  "description": "A 3D chess game set in Ubikistan, featuring UBIK and AIXBT.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test tests/game.mjs",
+    "start": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "chess.js": "1.4.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/inter": "5.3.2",
+    "esbuild": "0.28.2"
+  }
+}
