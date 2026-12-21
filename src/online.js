@@ -228,7 +228,8 @@ export function onlinePanel({ openPanel, start, match, getVenue }) {
     action('manage', open)
   }
   $('realm').onclick = open
-  if (location.protocol !== 'file:') {
+  // Multiplayer is switched off while the Realm button is hidden.
+  if (location.protocol !== 'file:' && !$('realm').hidden) {
     const invite = location.hash.match(/^#join=([A-Za-z0-9_-]{43})$/)?.[1]
     if (invite) sessionStorage.setItem(inviteKey, invite)
     if (invite || query.has('online') || failed) {

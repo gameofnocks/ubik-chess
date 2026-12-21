@@ -1,5 +1,9 @@
 # UBIK CHESS release history
 
+## v1.4.2 · Offline for now
+
+- Hid the Realm button and switched off invitation links. Multiplayer returns when the server and sign-in are ready. The campaign, Free play, the knockout and replays are unchanged.
+
 ## v1.4.1 · One roster
 
 - Free play now uses characters from the Machine Chess Open roster, the same cast as the campaign and the knockout: UBIK, AIXBT, Nacho, Omar, zedd, El, Stjepan, the Agent, the Oracle, Cicada, SpermCapital, greeco, ryutora, rel_op, Jadi and rxbt, each at their own landmark with their campaign playing style.

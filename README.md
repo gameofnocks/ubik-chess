@@ -1,4 +1,4 @@
-# UBIK CHESS · Machine Chess Open v1.4.1
+# UBIK CHESS · Machine Chess Open v1.4.2
 
 A 3D chess game with transforming UBIK and AIXBT pieces. The offline game and the connected Realm share one interface. The server hosts private matches, validates moves, runs computer opponents, and keeps player scores.
 
@@ -43,6 +43,8 @@ Select **Knockout** on the map, then **Start tournament**. **Redraw** changes th
 | King | Solar verdict | Time fracture |
 
 ## Run the Realm server
+
+The Realm is switched off in v1.4.2: the button is hidden in `src/game.html` and invitation links are ignored. Remove the `hidden` attribute from `#realm` to switch it back on.
 
 For the full local demo, use Node.js 24 and npm. The default port is 4173. Set PORT=4174 or another free port if a previous release is using 4173. From this project folder run
 
