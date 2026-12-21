@@ -1,5 +1,4 @@
 import tournament from '../src/roster.json' with { type: 'json' }
-import figures from '../src/figures.json' with { type: 'json' }
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -39,16 +38,7 @@ const slots = {
       return '<script type="image/jpeg" id="' + path + '">' + data('assets/' + path) + '</script>'
     })
     .join(''),
-  portraits: figures
-    .map(
-      (f) =>
-        '<img alt="" id="photo-' +
-        f.key +
-        '" src="data:image/jpeg;base64,' +
-        data('assets/portraits/' + f.key + '.jpg') +
-        '">',
-    )
-    .join(''),
+  portraits: '',
   version,
   title: data(
     'node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2',

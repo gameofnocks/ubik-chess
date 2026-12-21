@@ -1,5 +1,10 @@
 # UBIK CHESS release history
 
+## v1.4.1 · One roster
+
+- Free play now uses characters from the Machine Chess Open roster, the same cast as the campaign and the knockout: UBIK, AIXBT, Nacho, Omar, zedd, El, Stjepan, the Agent, the Oracle, Cicada, SpermCapital, greeco, ryutora, rel_op, Jadi and rxbt, each at their own landmark with their campaign playing style.
+- Removed the 16 older archive portraits from the build, which makes the page about 3 MB smaller.
+
 ## v1.4.0 · Knockout
 
 - Added a 16-player single-elimination bracket with one human, 15 campaign opponents and four rounds. Opponents bring their playing styles and venues. The other pairings use a strength-weighted simulation.

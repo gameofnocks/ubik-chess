@@ -9,9 +9,9 @@ const index = (key) => players.findIndex((p) => p.key === key)
 const middlegame = 'r1bqkb1r/ppp2ppp/2np1n2/4p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 2 15'
 const ending = '4k3/8/2p5/3p4/4P3/8/8/4K3 w - - 0 37'
 
-test('all 45 styles produce distinct preferences at equal strength and preserve the board', () => {
-  const signatures = new Set()
-  assert.equal(new Set(players.map((p) => p.plan.label)).size, 45)
+test('all 29 styles produce distinct preferences at equal strength and preserve the board', () => {
+  const signatures = new Map()
+  assert.equal(new Set(players.map((p) => p.plan.label)).size, 29)
   for (const p of players) {
     const start = new Chess()
     if (p.side === 'b') start.move('e4')
@@ -29,9 +29,12 @@ test('all 45 styles produce distinct preferences at equal strength and preserve 
       const actual = preferences(g, moves, p, p.settings ?? profile(p.rank))
       assert.ok([...actual.values()].every(Number.isFinite), p.key)
     }
+    // Free play shares the campaign's characters, so a free-play opponent may
+    // repeat its own campaign style; no two different characters may coincide.
     const signature = JSON.stringify(scores)
-    assert.ok(!signatures.has(signature), p.key)
-    signatures.add(signature)
+    const owner = p.figure ?? p.id
+    assert.ok(!signatures.has(signature) || signatures.get(signature) === owner, p.key)
+    signatures.set(signature, owner)
   }
 })
 test('Omar chooses the defended pawn exchange, Jadi keeps the pawn', (t) => {

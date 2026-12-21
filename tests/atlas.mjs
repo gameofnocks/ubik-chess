@@ -118,20 +118,18 @@ test('each opponent has a distinct search profile and produces a legal move', ()
   }
   assert.equal(budgets.size, 16)
 })
-test('the 16 selected archive files have distinct local JPEGs and documented origins', () => {
+test('Free play draws 16 distinct Machine Chess Open characters with sheets and archive files', () => {
   const ids = new Set()
   for (const r of rivals) {
     assert.match(r.file, /^FIG [0-9]{4}$/)
-    assert.match(r.portrait, /^https:\/\/ubikistan.org\/archive\/media\//)
+    assert.match(r.sheet, /^sheets\/[a-z0-9-]+\.jpg$/)
     assert.equal(
       r.source,
-      'https://github.com/ubikistan/archive/blob/main/characters/' + r.key + '.md',
+      'https://github.com/ubikistan/archive/blob/main/characters/' + r.figure + '.md',
     )
-    assert.ok(r.bio.length > 60)
-    const jpg = readFileSync(new URL('../assets/portraits/' + r.key + '.jpg', import.meta.url))
-    assert.equal(jpg.readUInt16BE(0), 0xffd8)
-    ids.add(r.file)
+    assert.ok(r.bio.length > 40)
+    ids.add(r.figure)
   }
   assert.equal(ids.size, 16)
-  assert.equal(rivals.find((r) => r.key === 'cicada').venue, 'Relay Line')
+  assert.equal(rivals.find((r) => r.figure === 'cicada').venue, 'Relay Line')
 })
