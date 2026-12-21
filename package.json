@@ -1,6 +1,6 @@
 {
   "name": "ubik-chess",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "A 3D chess game set in Ubikistan, featuring UBIK and AIXBT.",
   "private": true,
   "type": "module",

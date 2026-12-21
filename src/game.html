@@ -76,12 +76,14 @@
       <button class="primary" id="new">
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke-width="2.4" /></svg>New game
       </button>
+      <button id="cupMenu" class="primary" hidden>Bracket</button>
       <div id="status" role="status">
         <button id="playerFile" title="Character file" aria-label="Open character file" hidden>
           <img alt="" />
         </button>
         <div id="turn"><i id="light"></i><span id="state"></span></div>
         <div id="info"></div>
+        <div id="matchClocks" class="clocks" aria-live="off" hidden></div>
       </div>
       <nav>
         <button class="round" id="undo"></button><button class="round" id="flip"></button
@@ -119,7 +121,9 @@
       <button class="primary" id="play">
         <svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" /></svg
         ><span id="challenge">Play</span></button
-      ><button id="configure" aria-label="Game settings" title="Game settings" class="round">
+      ><button id="knockout" aria-label="Knockout tournament">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h6v6H3M3 14h6v6H3M9 7h6v10H9m6-5h6"/></svg>Knockout
+      </button><button id="configure" aria-label="Game settings" title="Game settings" class="round">
         <svg viewBox="0 0 24 24">
           <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
           <circle cx="8.5" cy="7" r="2.5" />

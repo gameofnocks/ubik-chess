@@ -1,3 +1,5 @@
+import { drawCup, pairing, settle, MatchClock, rounds, timeoutResult } from './knockout.js'
+import { showBracket, paintClocks, clockMarkup } from './knockout-ui.js'
 import { ambience, weather } from './atmosphere.js'
 import { rivals, players } from './opponents.js'
 import { decodeWorld } from './world.js'
@@ -136,6 +138,10 @@ async function boot() {
   const game = new Chess(),
     levels = ['Easy', 'Medium', 'Hard'],
     venues = rivals.map((r) => r.venue)
+  let cup = null,
+    clock = null,
+    clockTimer,
+    turnTimer
   let opponent = null,
     tour = false,
     mode = 0,
@@ -194,7 +200,17 @@ async function boot() {
       }
   }
   function canWatch() {
-    return board && !screening && !board.busy() && !flying && !job && !sending && !drag && !aiTurn()
+    return (
+      !cup &&
+      board &&
+      !screening &&
+      !board.busy() &&
+      !flying &&
+      !job &&
+      !sending &&
+      !drag &&
+      !aiTurn()
+    )
   }
   function replayAt(i, back) {
     if (!canWatch()) {
@@ -516,6 +532,7 @@ async function boot() {
     }
   }
   function startOnline(state) {
+    if (cup) return
     initAudio()
     cancel()
     modal.close()
@@ -702,7 +719,22 @@ async function boot() {
       const face = $('playerFile').firstElementChild
       mapUI.portrait(face, players[opponent])
     }
-    $('undo').disabled = records.length < (!mode && human == 'b' ? 2 : 1)
+    if (cup) {
+      $('state').textContent =
+        cup.phase === 'live'
+          ? (game.inCheck() ? 'Check · ' : '') +
+            (game.turn() === human ? 'Your move' : 'Thinking…') +
+            ' · ' +
+            rounds[cup.round]
+          : cup.phase === 'out'
+            ? 'Knocked out'
+            : cup.phase === 'champion'
+              ? 'Champion'
+              : cup.rematch
+                ? 'Draw · Rematch'
+                : 'You advance'
+    }
+    $('undo').disabled = !!cup || records.length < (!mode && human == 'b' ? 2 : 1)
     onlineStatus()
   }
   function select(s) {
@@ -716,12 +748,20 @@ async function boot() {
       sync(m)
       return
     }
+    if (cup) {
+      if (cup.phase !== 'live' || clock.running !== game.turn()) return
+      const now = performance.now()
+      const flagged = clock.stop(now)
+      if (flagged) return flagFall(flagged)
+      paintClocks(clock, human, now)
+    }
     const move = game.move(m)
     shine = performance.now()
     records.push(move)
     selection = null
     targets = []
     present(move, () => {
+      if (cup) return beginTurn()
       const end = result()
       const conquered = tour && game.isCheckmate() && game.turn() !== human
       const count = conquered ? mapUI.record(opponent) : 0
@@ -814,7 +854,7 @@ async function boot() {
       board?.fly(0, () => {})
       environment()
       draw()
-      computer()
+      beginTurn()
       return
     }
     const photo = $('arrival').querySelector('img')
@@ -855,7 +895,7 @@ async function boot() {
       $('skip').hidden = true
       draw()
       if (online) sync()
-      else computer()
+      else beginTurn()
     })
   }
   const mapUI = createMapUI({
@@ -868,6 +908,7 @@ async function boot() {
     },
   })
   function enterMap(i) {
+    if (cup) clearCup()
     cancel()
     modal.close()
     intro = true
@@ -893,6 +934,98 @@ async function boot() {
     draw()
     board?.preview()
   }
+
+  // Tournament time runs during decisions, including promotion and menus.
+  // Never start the next clock before the board accepts input again.
+  function beginTurn() {
+    if (!cup) return computer()
+    if (cup.phase !== 'live') return
+    if (!flat && board.busy()) {
+      turnTimer = setTimeout(beginTurn, 30)
+      return
+    }
+    const end = result()
+    if (end)
+      return finishRound(
+        !game.isCheckmate() ? 'draw' : game.turn() === human ? 'loss' : 'win',
+        end[1],
+      )
+    clock.start(game.turn(), performance.now())
+    tickClock()
+    computer()
+  }
+  function tickClock() {
+    if (!clock?.running) return
+    const now = performance.now()
+    const active = clock.running
+    if (clock.read(active, now) === 0) return flagFall(active)
+    paintClocks(clock, human, now)
+  }
+  function flagFall(side) {
+    finishRound(...timeoutResult(game, side, human, players[opponent].name))
+  }
+  function stopClocks() {
+    clearInterval(clockTimer)
+    clearTimeout(turnTimer)
+    if (clock) {
+      const now = performance.now()
+      clock.stop(now)
+      paintClocks(clock, human, now)
+    }
+  }
+  function clearCup() {
+    stopClocks()
+    cup = clock = null
+    document.body.classList.remove('knockout')
+    $('cupMenu').hidden = $('matchClocks').hidden = true
+    $('matchClocks').replaceChildren()
+  }
+  function finishRound(outcome, reason) {
+    if (cup?.phase !== 'live') return
+    stopClocks()
+    cancel()
+    selection = drag = null
+    targets = []
+    settle(cup, outcome, reason)
+    modal.close()
+    document.querySelector('.portraitView[open]')?.close()
+    draw()
+    openCup(cup)
+  }
+  function playRound(field) {
+    initAudio()
+    cup = field
+    cup.phase = 'live'
+    const match = pairing(cup)
+    clock = new MatchClock()
+    document.body.classList.add('knockout')
+    $('cupMenu').hidden = $('matchClocks').hidden = false
+    $('matchClocks').innerHTML = clockMarkup(match.human, match.opponent)
+    clockTimer = setInterval(tickClock, 125)
+    drag = null
+    reset(0, 2, match.human, match.opponent, false)
+  }
+  function openCup(field) {
+    showBracket(field, {
+      openPanel,
+      portrait: mapUI.portrait,
+      clock,
+      start: () => playRound(field),
+      resume: () => modal.close(),
+      shuffle: () => openCup(drawCup()),
+      leave: () => enterMap(),
+      resign: () => {
+        openPanel(
+          'Resign?',
+          '<p>Resigning ends your knockout run. Your clock is still running.</p><button class="primary" id="keepPlaying">Resume game</button><button class="venue" id="resignCup">Resign tournament</button>',
+        )
+        $('keepPlaying').onclick = () => modal.close()
+        $('resignCup').onclick = () => finishRound('loss', 'Resigned')
+      },
+    })
+  }
+  $('knockout').onclick = () => openCup(drawCup())
+  $('cupMenu').onclick = () => openCup(cup)
   $('playerFile').onclick = () => mapUI.dossier(opponent)
   $('demo').onclick = gallery
   $('battles').onclick = gallery
@@ -902,6 +1035,7 @@ async function boot() {
   table.onpointerdown = (e) => {
     if (
       intro ||
+      (cup && (cup.phase !== 'live' || clock.running !== human)) ||
       screening ||
       flying ||
       (!flat && board.busy()) ||
@@ -990,7 +1124,7 @@ async function boot() {
     draw()
   }
   $('history').onclick = () => {
-    const watch = !!board
+    const watch = !!board && !cup
     function item(i) {
       const m = records[i]
       if (m && watch && (m.captured || m.san.endsWith('#')))
@@ -1021,6 +1155,7 @@ async function boot() {
     if (records.length) panel.firstChild.scrollTop = panel.firstChild.scrollHeight
   }
   $('new').onclick = () => {
+    if (cup) return openCup(cup)
     if (online && !online.result) {
       realmUI.open()
       return

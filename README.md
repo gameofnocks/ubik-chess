@@ -1,4 +1,4 @@
-# UBIK CHESS · Machine Chess Open v1.3.2
+# UBIK CHESS · Machine Chess Open v1.4.0
 
 A 3D chess game with transforming UBIK and AIXBT pieces. The offline game and the connected Realm share one interface. The server hosts private matches, validates moves, runs computer opponents, and keeps player scores.
 
@@ -16,6 +16,14 @@ Open **index.html** for practice without a server. Select **Pieces** to rotate t
 - **Free play** features 16 more archive matchups at the same landmarks. **Game settings** opens classic computer and same-device games. Play the 3D board as either UBIK (white) or AIXBT (purple). Opponents command one of those armies.
 - Arena assignments, camera paths, lighting, synthesized music and weather are game adaptations. The roster fixes the order, roles, lines, looks and engine parameters. Cicada plays at Relay Line. Each of the 29 campaign and 16 Free play matchups has its own opening priorities and positional preferences in `src/plans.js`. For example, Omar seeks exchanges and Jadi avoids giving material back. Select an opponent to see their style on the match card or in the archive file. Classic and Realm computer games use the Free play UBIK or AIXBT style with the selected difficulty.
 - The engine weighs legal moves according to the position and the opponent’s plan. Opening preferences fade over eight turns. Strong opponents give less weight to personality when it competes with calculation. Flavor text does not change standard chess rules or add a timer. The search has time limits, so the reached depth varies by device. No Elo ratings have been measured.
+
+## Knockout tournament
+
+Select **Knockout** on the map, then **Start tournament**. **Redraw** changes the field before the first game. Beat four opponents to win. Each game takes place at your opponent’s venue.
+
+- There is one human and 15 distinct AI entrants from the visible campaign roster. Your opening opponent comes from rungs 1–5. The quarterfinal, semifinal and final branches draw from rungs 6–11, 12–19 and 20–28 respectively. Other pairings are simulated from the opponents’ relative ranks. Upsets are possible.
+- Both players have five minutes with no increment. The active clock runs through menus and promotion. Camera flights and automatic moves and battles pause both clocks. With 30 seconds remaining, the clock turns red. Running out of time loses the game unless the opponent has only a king.
+- Draws replay the same matchup with reversed colors and fresh clocks. Use **Bracket** to see results or resign. Takebacks and manual replays are disabled. The tournament is local to the current session. Reloading ends the run. There is no effect on campaign unlocks or Realm scores.
 
 ## Battle controls
 

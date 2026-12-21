@@ -1,5 +1,11 @@
 # UBIK CHESS release history
 
+## v1.4.0 · Knockout
+
+- Added a 16-player single-elimination bracket with one human, 15 campaign opponents and four rounds. Opponents bring their playing styles and venues. The other pairings use a strength-weighted simulation.
+- Added five minutes per side, no increment, low-time indicators and color-swapped rematches after draws.
+- Matched the studio brand kit with Archivo 860 at 70% width and normal letter spacing.
+
 ## v1.3.2 · Playing styles and studio typography
 
 - Added opening plans and individual move preferences for 29 campaign opponents and 16 Free play matchups. Kept each level’s search limits, noise and mistake rate. Campaign match cards now name the opponent’s playing style.

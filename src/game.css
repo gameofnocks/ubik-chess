@@ -2166,3 +2166,418 @@ dialog:has(.archivePhoto) h2 {
     font-size: 10px;
   }
 }
+
+/* Machine Chess Open · single elimination */
+#knockout {
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 17px;
+  border-radius: 40px;
+  border: 1px solid #fff6;
+  background: #101b2cc9;
+  font-size: 14px;
+  font-weight: 700;
+}
+#knockout svg {
+  color: #ff977b;
+  width: 19px;
+}
+#knockout:hover {
+  background: #32405d;
+}
+body.knockout :is(#new, #realm, #undo, #info, #battles, #pieces) {
+  display: none;
+}
+body.knockout #turn {
+  font-size: clamp(13px, 1.05vw, 17px);
+}
+body.knockout #place svg {
+  display: none;
+}
+body.knockout #status {
+  gap: 6px;
+}
+.clocks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  font-size: 12px;
+}
+.clock {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 5px 11px;
+  border: 1px solid #ffffff3b;
+  background: #081427de;
+  color: #f4efe4;
+  border-radius: 9px;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.clock.b {
+  color: #d5baff;
+}
+.clock.running {
+  background: #fffaf0;
+  color: #101927;
+}
+.clock.b.running {
+  background: #d4bdff;
+}
+.clock.urgent {
+  border-color: #ff8669;
+  color: #ff937b;
+}
+.clock.urgent.running {
+  background: #ba321a;
+  color: white;
+}
+.clock b {
+  font-weight: 700;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+#modal:has(#cup) {
+  --branch: clamp(16px, 2.1vw, 36px);
+  --seedH: clamp(21px, 3.05dvh, 32px);
+  width: min(94vw, 1060px);
+  max-height: 96dvh;
+  padding: clamp(16px, 2.5dvh, 28px) clamp(18px, 2.4vw, 36px);
+  background: #101a29fa;
+}
+#modal:has(#cup) #heading {
+  font-size: clamp(32px, 5vh, 50px);
+}
+#modal:has(#cup) #panel {
+  margin: 0;
+}
+#modal:has(#cup) #close {
+  top: 18px;
+  right: 18px;
+}
+.cupMeta {
+  color: #ffa286;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  margin-top: 6px;
+}
+.cupSummary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 12px;
+  border-block: 1px solid #ffffff20;
+  padding: 10px 0;
+  color: #b6c4d6;
+  font-size: 13px;
+}
+.cupSummary strong {
+  color: #fffaf0;
+  display: block;
+  margin-bottom: 3px;
+  font-size: 16px;
+}
+.bracket {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--branch);
+}
+.cupColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.cupColumn h3 {
+  margin: 0 0 5px;
+  color: #b1bfd0;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 11px;
+  font-weight: 700;
+}
+.cupColumn:has(.current) h3 {
+  color: #ffa084;
+}
+.cupPair {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1;
+  padding: 3px 0;
+}
+.cupPair > div {
+  width: 100%;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1px solid #fff2;
+  background: #ffffff06;
+}
+.cupPair.current > div {
+  border-color: #ff835f;
+  background: #ff70431f;
+}
+.cupColumn:not(:last-child) .cupPair:after,
+.cupColumn:not(:first-child) .cupPair:before {
+  content: '';
+  position: absolute;
+  width: calc(var(--branch) / 2);
+  height: 50%;
+  left: 100%;
+  top: 50%;
+  border: 0 solid #51637c;
+  border-width: 1px 1px 0 0;
+}
+.cupColumn:not(:last-child) .cupPair:nth-of-type(even):after {
+  top: auto;
+  bottom: 50%;
+  border-width: 0 1px 1px 0;
+}
+.cupColumn:not(:first-child) .cupPair:before {
+  left: auto;
+  right: 100%;
+  height: 0;
+  border-width: 1px 0 0;
+  width: calc(var(--branch) / 2);
+}
+.seed {
+  height: var(--seedH);
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(11px, 1.1vw, 14px);
+}
+.seed + .seed {
+  border-top: 1px solid #fff1;
+}
+.seed span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seed i,
+.seed img {
+  height: calc(var(--seedH) - 4px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #263649;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-style: normal;
+  color: #ffac82;
+}
+.seed.loser {
+  opacity: 0.53;
+}
+.seed.winner b {
+  color: #9ce1b1;
+  margin-left: auto;
+}
+.seed.pending {
+  color: #8494a9;
+  font-size: 12px;
+}
+.cupActions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #fff2;
+  padding-top: 12px;
+}
+#panel .cupActions p {
+  color: #e6e9f2;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.cupActions small {
+  color: #a7b6cb;
+  font-size: 12px;
+}
+#panel #cupPrimary {
+  margin: 0;
+  width: auto;
+  font-size: 14px;
+  min-height: 42px;
+}
+.cupActions .row {
+  white-space: nowrap;
+  gap: 16px;
+}
+#cupSecondary {
+  font-size: 13px;
+  color: #d9e3ef;
+  padding: 10px 0;
+}
+#cupSecondary:hover {
+  text-decoration: underline;
+}
+.cupTabs {
+  display: none;
+}
+@media (min-width: 781px) and (min-height: 680px) {
+  #modal:has(#cup) .cupSummary {
+    position: absolute;
+    top: clamp(16px, 2.5dvh, 28px);
+    right: 82px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: right;
+    min-height: 48px;
+  }
+  #modal:has(#cup) .cupSummary:has(.clocks) strong {
+    font-size: 13px;
+  }
+  .bracket {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 780px), (max-height: 679px) {
+  #modal:has(#cup) {
+    width: min(94vw, 590px);
+    --seedH: clamp(24px, 3.5dvh, 32px);
+  }
+  .cupTabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-radius: 8px;
+    background: #070e1b;
+    gap: 3px;
+    padding: 3px;
+    margin: 10px 0;
+  }
+  .cupTabs button {
+    padding: 9px 2px;
+    color: #aabacf;
+    font-size: clamp(10px, 2.5vw, 13px);
+    border-radius: 7px;
+    white-space: nowrap;
+  }
+  .cupTabs button[aria-pressed='true'] {
+    background: #fffaf0;
+    color: #101927;
+    font-weight: 700;
+  }
+  .bracket {
+    display: block;
+  }
+  .cupColumn,
+  .cupColumn h3,
+  .cupColumn .cupPair:before,
+  .cupColumn .cupPair:after {
+    display: none;
+  }
+  .cupColumn.displayStage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 8px;
+  }
+  .cupColumn[data-stage='3'].displayStage {
+    grid-template-columns: 1fr;
+  }
+  .cupSummary,
+  .cupActions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .cupActions .row {
+    justify-content: space-between;
+  }
+  #panel #cupPrimary {
+    font-size: 13px;
+  }
+  .seed {
+    font-size: 12px;
+    padding: 0 5px;
+    gap: 5px;
+  }
+  .seed.pending {
+    font-size: 11px;
+  }
+}
+@media (max-width: 680px), (max-aspect-ratio: 104/100) {
+  #knockout {
+    min-height: 39px;
+    font-size: 13px;
+    padding: 0 12px;
+  }
+  #launch {
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  #launch .primary {
+    min-width: 0;
+    padding: 0 16px;
+  }
+  #knockout {
+    min-height: 38px;
+    gap: 4px;
+    padding: 0 10px;
+  }
+  #knockout svg {
+    width: 15px;
+  }
+  body.knockout #playerFile {
+    display: none;
+  }
+  .clocks {
+    font-size: 11px;
+  }
+  .clock {
+    gap: 6px;
+    padding: 4px 9px;
+  }
+  .clock b {
+    font-size: 15px;
+  }
+  .cupSummary strong {
+    font-size: 14px;
+  }
+  .cupMeta {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  #launch {
+    gap: 6px;
+  }
+  #knockout svg {
+    display: none;
+  }
+  #launch .primary {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+  #modal:has(#cup) {
+    padding: 14px 10px;
+  }
+  .seed {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #knockout {
+    min-height: 36px;
+    font-size: 12px;
+    padding: 0 12px;
+  }
+  body.knockout #status {
+    gap: 2px;
+  }
+  .clock {
+    padding: 2px 6px;
+  }
+  .clock b {
+    font-size: 13px;
+  }
+}

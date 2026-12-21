@@ -20,8 +20,13 @@ export function preferences(game, moves, player, settings) {
   const ending = pieces.filter(([, p]) => p.type !== 'p' && p.type !== 'k').length <= 4
   const targets = pieces.filter(([, p]) => p.color !== us && p.type !== 'p').map(([i]) => i)
   const early = turn <= 8 && !ending
+  // The same opponent plays the opposite color after a knockout draw.
+  const bookMoves =
+    early && us !== player.side
+      ? opening.map((code) => code.replace(/[1-8]/g, (rank) => String(9 - Number(rank))))
+      : opening
   const priority = early
-    ? opening.find((code) => moves.some((m) => square(m.from) + square(m.to) === code))
+    ? bookMoves.find((code) => moves.some((m) => square(m.from) + square(m.to) === code))
     : null
   const bonuses = new Map()
   // Keep the style visible through a beginner's noise. At the top of the
