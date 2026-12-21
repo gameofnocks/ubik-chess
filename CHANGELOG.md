@@ -1,5 +1,10 @@
 # UBIK CHESS release history
 
+## v1.3.2 · Playing styles and studio typography
+
+- Added opening plans and individual move preferences for 29 campaign opponents and 16 Free play matchups. Kept each level’s search limits, noise and mistake rate. Campaign match cards now name the opponent’s playing style.
+- Embedded condensed Archivo for headings and captions. Inter covers the controls, interface text and board coordinates.
+
 ## v1.3.1 · Campaign portraits
 
 - Clicking an opponent’s portrait on the map or a match card now opens a single front-facing view. Zoom and outfit changes stay within that portrait.

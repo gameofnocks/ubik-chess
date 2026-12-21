@@ -1,3 +1,4 @@
+import { archivePlans, campaignPlans } from './plans.js'
 import tournament from './roster.json' with { type: 'json' }
 import figures from './figures.json' with { type: 'json' }
 // Arena assignments and playing styles are game design. The archive places Cicada at Relay Line.
@@ -92,13 +93,8 @@ export const rivals = roster.map(([id, venue, key, side, rank, favor, shot, sky,
   sky,
   weather,
   arena: rank - 1,
-  style: {
-    n: 'Knight forks',
-    b: 'Long diagonals',
-    p: 'Pawn pressure',
-    r: 'Rook play',
-    q: 'Queen attacks',
-  }[favor],
+  style: archivePlans[key].label,
+  plan: archivePlans[key],
 }))
 export function profile(rank) {
   return {
@@ -124,6 +120,7 @@ export const ladder = tournament.opponents.map((o, i) => {
   } = o.engine
   return {
     ...o,
+    plan: campaignPlans[o.id],
     arena,
     venue: rivals[arena].venue,
     key: 'open-' + o.id,

@@ -1,4 +1,4 @@
-# UBIK CHESS · Machine Chess Open v1.3.1
+# UBIK CHESS · Machine Chess Open v1.3.2
 
 A 3D chess game with transforming UBIK and AIXBT pieces. The offline game and the connected Realm share one interface. The server hosts private matches, validates moves, runs computer opponents, and keeps player scores.
 
@@ -14,7 +14,8 @@ Open **index.html** for practice without a server. Select **Pieces** to rotate t
 - The [published ladder](https://ubikistan.github.io/archive/prototypes/chess-open/) starts with Nacho. Win by checkmate to unlock the next match. AIXBT is rung 27 and UBIK is rung 28. A hidden challenger follows. Later visible rungs can be tried in Practice without advancing. **New game → Choose on the Ubikistan map** leaves a local game. Returning to the map ends the current board.
 - Campaign wins persist by character ID in this browser under `ubik.machine-open.1` when local storage is available. Progress belongs to the current site or local file. It is separate from the server leaderboard. Realm remains available via the trophy.
 - **Free play** features 16 more archive matchups at the same landmarks. **Game settings** opens classic computer and same-device games. Play the 3D board as either UBIK (white) or AIXBT (purple). Opponents command one of those armies.
-- Arena assignments, camera paths, lighting, synthesized music and weather are game adaptations. The roster fixes the order, roles, lines, looks and engine parameters. Cicada plays at Relay Line. The style tags influence some move choices. Flavor text does not change standard chess rules or add a timer. The search has time limits, so the reached depth varies by device. No Elo ratings have been measured.
+- Arena assignments, camera paths, lighting, synthesized music and weather are game adaptations. The roster fixes the order, roles, lines, looks and engine parameters. Cicada plays at Relay Line. Each of the 29 campaign and 16 Free play matchups has its own opening priorities and positional preferences in `src/plans.js`. For example, Omar seeks exchanges and Jadi avoids giving material back. Select an opponent to see their style on the match card or in the archive file. Classic and Realm computer games use the Free play UBIK or AIXBT style with the selected difficulty.
+- The engine weighs legal moves according to the position and the opponent’s plan. Opening preferences fade over eight turns. Strong opponents give less weight to personality when it competes with calculation. Flavor text does not change standard chess rules or add a timer. The search has time limits, so the reached depth varies by device. No Elo ratings have been measured.
 
 ## Battle controls
 
@@ -92,4 +93,4 @@ The campaign characters, roles, lines, engine profiles and 33 unmodified charact
 
 The game embeds [capital.glb revision 3](https://studio-assets.ubikistan.workers.dev/9fe80b1f19f8dbd41767fd38/map/capital.glb) from the Ubikistan studio. All 16 exterior venues are drawn from this model. The game skips underground rooms and adds a sky, effects, lighting and its own board. Face meshes are derived from supplied UBIK and AIXBT GLBs. Sky artwork was generated for the game. Confirm rights for the map, models and branding before public redistribution.
 
-The HTML embeds notices for Three.js, Meshoptimizer, chess.js, Barlow Condensed and Inter. The server uses jose for Telegram ID token verification.
+The HTML embeds notices for Three.js, Meshoptimizer, chess.js, Archivo and Inter. The server uses jose for Telegram ID token verification.

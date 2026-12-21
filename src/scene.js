@@ -87,7 +87,7 @@ export function createScene(canvas, worldModel) {
   }
   let labelMap = canvasMap(2048, 256, (c) => {
     c.fillStyle = '#ebdfcf'
-    c.font = '500 156px Arial'
+    c.font = '500 156px Inter, sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     ;[...'abcdefgh12345678'].forEach((v, i) => c.fillText(v, 64 + i * 128, 110))

@@ -126,7 +126,9 @@ export function createMapUI({ board, venue, openPanel, start }) {
       escape(r.role) +
       '</strong><p>' +
       escape(r.play) +
-      '</p></div></div>' +
+      '</p><span class="playStyle">' +
+      escape(r.plan.label) +
+      '</span></div></div>' +
       (r.line ? '<blockquote>“' + escape(r.line) + '”</blockquote>' : '') +
       '<p class="assignment">' +
       r.venue +

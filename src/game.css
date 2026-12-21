@@ -1,5 +1,8 @@
 @font-face {
-  font-family: Display;
+  font-family: Archivo;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
   src: url(data:font/woff2;base64,@@title);
 }
 @font-face {
@@ -88,9 +91,15 @@ p {
   margin: 0;
 }
 h1,
-h2 {
-  font-family: Display, sans-serif;
-  font-weight: 400;
+h2,
+#role,
+#filmTeam,
+#arrival small,
+#panel .playStyle {
+  font-family: Archivo, Inter, sans-serif;
+  font-weight: 900;
+  font-stretch: 62.5%;
+  font-variation-settings: 'wdth' 62.5;
   line-height: 0.96;
   letter-spacing: -0.012em;
   text-transform: uppercase;
@@ -625,7 +634,7 @@ dialog:has(#models) {
   padding-top: 16px;
 }
 #role {
-  font: 400 29px Display;
+  font-size: 29px;
   letter-spacing: 0.01em;
   text-transform: uppercase;
 }
@@ -865,6 +874,15 @@ body.cinema #table {
 #filmTitle {
   font-size: clamp(36px, 5.6vw, 78px);
   margin: 7px 0;
+}
+#arrival small {
+  color: #ff8966;
+}
+#filmTeam,
+#arrival small {
+  font-weight: 900;
+  font-size: clamp(16px, 1.4vw, 22px);
+  letter-spacing: 0.045em;
 }
 #filmMove {
   font-size: 14px;
@@ -1207,8 +1225,7 @@ body.intro h1 {
   width: 120%;
   text-shadow: 0 2px 6px #050e22;
 }
-#tier,
-#arrival small {
+#tier {
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2007,6 +2024,13 @@ dialog:has(.archivePhoto) h2 {
 #panel:has(.openArt) p {
   font-size: 13px;
   color: #cfd9ec;
+}
+#panel .playStyle {
+  display: block;
+  margin-top: 12px;
+  color: #ff977b;
+  font-size: 19px;
+  line-height: 1.1;
 }
 #panel blockquote {
   margin: 14px 0 0;

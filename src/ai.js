@@ -1,6 +1,6 @@
+import { preferences, value } from './strategy.js'
 import { players, profile } from './opponents.js'
 import { Chess } from 'chess.js'
-const value = { p: 100, n: 321, b: 336, r: 505, q: 930, k: 0 }
 const sq = (i) => 'abcdefgh'[i % 16] + (8 - (i >> 4))
 export function think(fen, level, rivalIndex) {
   const rival = players[rivalIndex]
@@ -72,35 +72,15 @@ export function think(fen, level, rivalIndex) {
     }
     return a
   }
-  const list = g._moves().sort(() => Math.random() - 0.5)
-  const has = (...tags) => !!rival?.settings && tags.some((tag) => rival.style.includes(tag))
-  function bias(m) {
-    if (!rival?.settings) return rival?.favor === m.piece ? 16 : 0
-    const to = sq(m.to)
-    const center = /^[de][45]$/.test(to)
-    const check = g.inCheck()
-    let v = 0
-    if (has('trades', 'cold') && m.captured) v += 26
-    if (has('hoards', 'closed', 'patient')) v += m.captured ? -20 : m.piece === 'p' ? 12 : 4
-    if (has('book', 'classical', 'plans', 'positional', 'solid')) {
-      if (['e4', 'd4', 'e5', 'd5', 'f3', 'f6', 'c3', 'c6'].includes(to))
-        v += m.piece === 'n' || center ? 19 : 3
-      if (m.piece === 'k' && Math.abs(m.from - m.to) === 2) v += 22
-    }
-    if (
-      has('gambits', 'sacrifices', 'aggressive', 'tempo', 'kingside-attack', 'presses', 'traps')
-    ) {
-      if (check) v += 24
-      if (m.captured) v += 7
-      if (has('kingside-attack') && /^[fgh]/.test(to)) v += 13
-      if (has('gambits', 'sacrifices') && center) v += 17
-    }
-    if (has('open-lines') && 'rb'.includes(m.piece)) v += 18
-    if (has('odd-openings') && g.moveNumber() <= 4 && /^[abgh]/.test(to)) v += 35
-    if (has('rigid') && m.piece === 'p') v += 14
-    if (has('prophecy') && check) v += 28
-    return v
-  }
+  const list = g._moves()
+  const player = rival ?? players[g.turn() === 'w' ? 0 : 1]
+  const style = preferences(g, list, player, settings)
+  // Even an inaccurate move follows the opponent's instincts. No search
+  // is used for these moves, preserving the roster's mistake probability.
+  const instinct = new Map(
+    list.map((m) => [m, Math.round(style.get(m) + Math.random() * settings.noise)]),
+  )
+  list.sort((a, b) => instinct.get(b) - instinct.get(a))
   let best = list[0]
   if (Math.random() >= settings.mistake) {
     for (let d = 1; d <= settings.depth; d++) {
@@ -109,7 +89,7 @@ export function think(fen, level, rivalIndex) {
       try {
         for (let m of list) {
           g._makeMove(m)
-          let bonus = Math.random() * settings.noise + bias(m)
+          const bonus = instinct.get(m)
           let score = -search(d - 1, -Infinity, -top + bonus, 1) + bonus
           g._undoMove()
           if (score > top) {

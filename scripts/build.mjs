@@ -26,7 +26,7 @@ const data = (path) => read(path).toString('base64')
 const font = (name, weight) =>
   data(`node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`)
 const licenses =
-  ['three', 'chess.js', '@fontsource/barlow-condensed', '@fontsource/inter']
+  ['three', 'chess.js', '@fontsource-variable/archivo', '@fontsource/inter']
     .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE').toString('utf8'))
     .join('\n\n') +
   '\n' +
@@ -50,7 +50,9 @@ const slots = {
     )
     .join(''),
   version,
-  title: font('barlow-condensed', 900),
+  title: data(
+    'node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2',
+  ),
   normal: font('inter', 500),
   bold: font('inter', 700),
   ubik: data('assets/ubik-head.glb'),

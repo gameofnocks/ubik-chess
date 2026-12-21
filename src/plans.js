@@ -1,0 +1,158 @@
+// Opening priorities are coordinate moves in the player's own colour. They are
+// preferences among legal candidates, so a change of position can interrupt a plan.
+function plan(label, opening, weights) {
+  return { label, opening: opening.split(' '), weights }
+}
+
+export const campaignPlans = {
+  nacho: plan('Roving knights', 'b8a6 g8h6 b7b5', { n: 2, flank: 3, retreat: 2, center: -1 }),
+  omar: plan('Rapid exchanges', 'e2e4 d2d4 f1c4', { capture: 3, trade: 4, contact: 2, endKing: 1 }),
+  'plain-1': plan('Pawn formation', 'd7d5 e7e6 c7c6 g8f6', {
+    chain: 3,
+    p: 2,
+    center: 2,
+    endKing: -3,
+  }),
+  jadi: plan('Material collector', 'd2d3 g2g3 f1g2', { safe: 3, trade: -3, loot: 4, risk: -3 }),
+  ryutora: plan('Sacrificial attacks', 'f7f5 e7e5 f8c5', {
+    risk: 4,
+    check: 3,
+    kingHunt: 3,
+    trade: -2,
+  }),
+  'the-clerk': plan('Textbook development', 'e2e4 g1f3 f1c4 e1g1', {
+    develop: 4,
+    castle: 4,
+    center: 2,
+    earlyQueen: -4,
+  }),
+  greeco: plan('Open files', 'c7c5 d7d6 g8f6', { open: 4, r: 2, b: 1, break: 3 }),
+  stjepan: plan('Fast mobilization', 'g1f3 b1c3 e2e4', { develop: 3, advance: 2, check: 2, n: 1 }),
+  'wasim-khan': plan('Central buildup', 'e7e6 d7d5 c7c5', {
+    center: 3,
+    chain: 2,
+    break: 2,
+    safe: 1,
+  }),
+  'the-oracle': plan('Mating nets', 'e2e4 f1c4 d1h5', { kingHunt: 4, check: 4, q: 2, trade: -2 }),
+  cryptohoops: plan('Tempo attacks', 'g8f6 d7d5 b8c6', {
+    contact: 4,
+    check: 2,
+    develop: 2,
+    retreat: -1,
+  }),
+  top: plan('Kingside storm', 'f2f4 g1f3 e2e3 f1d3', {
+    kingWing: 4,
+    kingHunt: 2,
+    advance: 2,
+    p: 1,
+  }),
+  dor: plan('Locked center', 'c7c6 d7d5 e7e6', { lock: 4, chain: 2, trade: -3, break: -2 }),
+  'ottokar-brenn': plan('Classical center', 'e2e4 g1f3 f1b5 e1g1', {
+    center: 2,
+    develop: 2,
+    castle: 3,
+    b: 1,
+    endKing: 2,
+  }),
+  spermcapital: plan('Pawn gambits', 'd7d5 c7c5 e7e5', {
+    offer: 5,
+    develop: 2,
+    break: 2,
+    contact: 1,
+  }),
+  '0xwives': plan('Technical endgames', 'd2d4 c2c4 g1f3', {
+    safe: 2,
+    simplify: 3,
+    passer: 4,
+    endKing: 3,
+  }),
+  zedd: plan('Forcing moves', 'e7e5 g8f6 f8c5', { check: 3, capture: 2, contact: 2, advance: 1 }),
+  cicada: plan('Forks and traps', 'e2e4 b1c3 g1f3', { fork: 5, contact: 2, n: 2, offer: 1 }),
+  'vera-kolm': plan('Winning exchanges', 'c7c5 e7e6 b8c6', {
+    simplify: 4,
+    loot: 2,
+    risk: -2,
+    r: 1,
+  }),
+  'the-archivist': plan('Quiet consolidation', 'g1f3 d2d4 c2c4 g2g3', {
+    safe: 3,
+    castle: 2,
+    chain: 2,
+    earlyQueen: -2,
+  }),
+  el: plan('Unusual flanks', 'b7b6 c8b7 g7g6 f8g7', { flank: 3, b: 2, center: -1, retreat: 1 }),
+  'the-agent': plan('Relentless pressure', 'd2d4 c2c4 b1c3', {
+    advance: 3,
+    retreat: -4,
+    contact: 2,
+    break: 1,
+  }),
+  'rel-op': plan('Solid defenses', 'c7c6 d7d5 g8f6', {
+    castle: 3,
+    chain: 3,
+    safe: 2,
+    risk: -2,
+    endKing: 2,
+  }),
+  headroom: plan('Positional squeeze', 'c2c4 g2g3 f1g2 b1c3', {
+    trade: -2,
+    center: 2,
+    safe: 1,
+    passer: 4,
+    endKing: 3,
+  }),
+  'teo-lisk': plan('Tactical precision', 'g8f6 c7c5 b8c6', {
+    fork: 3,
+    loot: 2,
+    develop: 1,
+    check: 1,
+  }),
+  rxbt: plan('Flexible flanks', 'g2g3 f1g2 g1f3 c2c4', {
+    b: 2,
+    flank: 1,
+    retreat: 1,
+    break: 2,
+    passer: 2,
+  }),
+  aixbt: plan('Balanced counterplay', 'c7c5 d7d6 g8f6 a7a6', {
+    break: 2,
+    develop: 1,
+    open: 2,
+    castle: 2,
+    endKing: 2,
+  }),
+  ubik: plan('Central command', 'd2d4 c2c4 b1c3 g1f3', {
+    center: 2,
+    fork: 2,
+    kingHunt: 1,
+    simplify: 1,
+    passer: 2,
+  }),
+  'aurelian-voss': plan('Endgame conversion', 'e7e5 b8c6 g8f6', {
+    simplify: 2,
+    safe: 1,
+    open: 1,
+    endKing: 4,
+    passer: 4,
+  }),
+}
+
+export const archivePlans = {
+  ubik: plan('Knight forks', 'g1f3 b1c3 e2e4', { fork: 4, center: 2 }),
+  aixbt: plan('Long diagonals', 'g7g6 f8g7 d7d6', { flank: 2, open: 2 }),
+  nacho: plan('Flank rooks', 'a2a4 h2h4 a1a3', { flank: 3, advance: 1 }),
+  'mara-voss': plan('Knight raids', 'g8f6 b8c6 d7d5', { contact: 3, advance: 2 }),
+  signalgruppe: plan('Pawn waves', 'e2e4 d2d4 c2c4', { advance: 2, break: 2 }),
+  'luc-verran': plan('Pawn chains', 'e7e6 d7d5 c7c6', { chain: 3, lock: 2 }),
+  'ines-calder': plan('Bishop pressure', 'b2b3 c1b2 e2e3', { contact: 3, safe: 1 }),
+  'lena-varga': plan('Early queen raids', 'e7e5 d8h4 f8c5', { earlyQueen: 3, check: 2 }),
+  'ilya-senn': plan('Queen and pawn storm', 'f2f4 e2e4 d1h5', { kingWing: 3, kingHunt: 2 }),
+  cicada: plan('Rook infiltration', 'c7c5 b8c6 d7d5', { open: 3, advance: 2 }),
+  'anton-rey': plan('Passed pawns', 'd2d4 c2c4 e2e3', { passer: 4, simplify: 2, endKing: 2 }),
+  deux: plan('Attacking bishops', 'e7e5 f8c5 g8f6', { check: 2, kingHunt: 3 }),
+  'pale-index': plan('Knight outposts', 'b1c3 g1f3 d2d4', { safe: 2, center: 3 }),
+  'pavel-oric': plan('Bishop pair', 'b7b6 c8b7 g7g6', { trade: -3, open: 2 }),
+  'nika-dal': plan('Rook endings', 'c2c4 g1f3 d2d4', { trade: 2, open: 2, endKing: 3 }),
+  soudure: plan('Queen pursuit', 'd7d5 g8f6 c7c5', { kingHunt: 2, contact: 2, fork: 2 }),
+}

@@ -122,7 +122,11 @@ async function boot() {
     flat = false
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   try {
-    const [worldModel] = await Promise.all([decodeWorld($('ubikistan').textContent), loadActors()])
+    const [worldModel] = await Promise.all([
+      decodeWorld($('ubikistan').textContent),
+      loadActors(),
+      document.fonts.load('500 156px Inter', 'abcdefgh12345678').catch(() => []),
+    ])
     board = createScene($('scene'), worldModel)
   } catch (err) {
     console.warn(err)

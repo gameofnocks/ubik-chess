@@ -51,3 +51,16 @@ test('computer delivers mate in one', () => {
   mate.move(choose(mate, 1))
   assert.ok(mate.isCheckmate())
 })
+
+test('the offline build carries variable-width Archivo and both Inter weights', () => {
+  for (const path of [
+    '@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2',
+    '@fontsource/inter/files/inter-latin-500-normal.woff2',
+    '@fontsource/inter/files/inter-latin-700-normal.woff2',
+  ]) {
+    const bytes = readFileSync(new URL('../node_modules/' + path, import.meta.url))
+    assert.ok(html.includes('data:font/woff2;base64,' + bytes.toString('base64')))
+  }
+  assert.ok(html.includes('font-family: Archivo'))
+  assert.ok(html.includes("font-variation-settings: 'wdth' 62.5"))
+})
