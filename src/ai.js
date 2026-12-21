@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js'
 const value = { p: 100, n: 321, b: 336, r: 505, q: 930, k: 0 }
 const sq = (i) => 'abcdefgh'[i % 16] + (8 - (i >> 4))
-function think(fen, level) {
+export function think(fen, level) {
   const g = new Chess(fen),
     time = performance.now() + [80, 380, 1550][level]
   let nodes = 0
@@ -90,4 +90,4 @@ function think(fen, level) {
   }
   return { from: sq(best.from), to: sq(best.to), promotion: best.promotion }
 }
-self.onmessage = ({ data }) => self.postMessage(think(...data))
+if (typeof self !== 'undefined') self.onmessage = ({ data }) => self.postMessage(think(...data))

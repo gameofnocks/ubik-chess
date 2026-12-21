@@ -1,11 +1,11 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { clone } from 'three/addons/utils/SkeletonUtils.js'
+
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 const pi = Math.PI
-const enamel = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.087, roughness: 0.52 })
+const enamel = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.26, roughness: 0.31 })
 const sizes = { p: 0.794, n: 0.958, r: 0.93, b: 0.95, k: 0.986, q: 0.97 }
 const cache = {}
 function sculpt(role, side) {
@@ -14,9 +14,9 @@ function sculpt(role, side) {
     royal = 'qk'.includes(role),
     rook = role == 'r',
     horse = role == 'n'
-  const shell = white ? 0xfff4e3 : 0x8853df,
+  const shell = white ? 0xfff4e3 : 0x8e5ce4,
     light = white ? 0xfffff8 : 0xc593ff,
-    trim = white ? 0x16737a : 0x3d147e
+    trim = white ? 0x165864 : 0x372066
   const leather = white ? 0x323441 : 0x231839,
     eye = white ? 0xff5922 : 0x42ffff,
     gold = 0xffbb4b,
@@ -43,47 +43,132 @@ function sculpt(role, side) {
     make(new T.CylinderGeometry(r1, r2, h, n), c, x, y, z, r, rx)
   const hoop = (c, x, y, z, rad, width, ang = pi / 2) =>
     make(new T.TorusGeometry(rad, width, 6, 24), c, x, y, z, 0, ang)
-  start('base')
-  cyl(leather, 0, 0.026, 0, 0.325, 0.335, 0.052)
-  cyl(shell, 0, 0.067, 0, 0.302, 0.325, 0.039)
-  hoop(white ? 0xf68238 : 0xb169ff, 0, 0.042, 0, 0.326, 0.012)
-  for (let s of [-1, 1]) {
-    if (s < 0 && role != 'q' && role != 'b' && !pawn) {
-      start('shield')
-      if (rook) {
-        box(trim, 0, -0.217, 0.07, 0.217, 0.18, 0.22)
-        box(eye, 0, -0.212, 0.189, 0.135, 0.046, 0.017)
-      } else {
-        cyl(gold, 0, -0.171, 0.115, 0.143, 0.143, 0.04, 8, 0, pi / 2)
-        cyl(trim, 0, -0.171, 0.147, 0.122, 0.122, 0.028, 8, 0, pi / 2)
-        hoop(eye, 0, -0.171, 0.17, 0.068, 0.015, 0)
+  // The pedestal, cuirass and sleeves share a single turned profile at rest.
+  function turn(color, profile, count = 36, fluting = 0) {
+    const g = new T.LatheGeometry(
+      profile.map(([r, y]) => new T.Vector2(r, y)),
+      count,
+    )
+    const p = g.attributes.position
+    if (fluting)
+      for (let i = 0; i < p.count; i++) {
+        const a = Math.atan2(p.getX(i), p.getZ(i)),
+          f = 1 + fluting * Math.cos(a * 12)
+        p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f)
       }
-    }
-    if (s > 0) {
-      start('weapon', 0, -0.224, 0.043)
-      ball(white ? 0xeed4b9 : 0x8770ca, 0.075, -0.228, 0.081, 0.037, 0.035, 0.038)
-      if (role == 'k' || horse) {
-        box(gold, 0.079, -0.226, 0.07, 0.053, 0.29, 0.066, -0.075)
-        box(gold, 0.079, -0.123, 0.07, 0.183, 0.039, 0.09)
-        box(light, 0.079, 0.077, 0.07, 0.083, 0.36, 0.044)
-        box(eye, 0.079, 0.075, 0.096, 0.018, 0.33, 0.016)
-        cyl(light, 0.079, 0.29, 0.07, 0.002, 0.048, 0.095, 5)
-      } else if (role == 'q' || role == 'b') {
-        cyl(gold, 0.076, -0.106, 0.061, 0.018, 0.021, 0.665)
-        hoop(gold, 0.076, 0.289, 0.061, 0.069, 0.015, 0)
-        ball(eye, 0.076, 0.289, 0.061, 0.047)
-      } else if (rook) {
-        box(shell, 0.055, -0.203, 0.05, 0.229, 0.204, 0.259)
-        cyl(eye, 0.055, -0.203, 0.196, 0.075, 0.075, 0.039, 8, 0, pi / 2)
-      } else {
-        box(trim, 0.083, -0.165, 0.032, 0.055, 0.247, 0.055)
-        box(eye, 0.083, 0.008, 0.032, 0.046, 0.135, 0.045)
-      }
-    }
+    g.computeVertexNormals()
+    make(g, color, 0, 0, 0)
   }
-  start('head', 0, 0.854, 0)
-  // The neck joint carries the face mesh as well as each role's headpiece.
-  cyl(white ? 0x31535a : 0x71579e, 0, 0.03, 0, 0.005, 0.005, 0.006)
+  const metal = white ? 0xd39b4a : 0xbca3f9
+  const w = rook ? 0.373 : royal ? 0.352 : 0.337
+  start('base')
+  turn(leather, [
+    [0, 0],
+    [w - 0.018, 0],
+    [w, 0.018],
+    [w, 0.049],
+    [0, 0.049],
+  ])
+  turn(metal, [
+    [w, 0.042],
+    [w + 0.003, 0.053],
+    [w - 0.012, 0.066],
+    [0, 0.066],
+  ])
+  turn(shell, [
+    [w - 0.016, 0.061],
+    [w - 0.005, 0.078],
+    [w - 0.024, 0.105],
+    [w - 0.067, 0.123],
+    [0.22, 0.13],
+    [0, 0.13],
+  ])
+  hoop(trim, 0, 0.126, 0, w - 0.082, 0.014)
+  turn(
+    shell,
+    [
+      [w - 0.082, 0.124],
+      [w - 0.104, 0.165],
+      [rook ? 0.211 : 0.17, 0.202],
+      [0.15, 0.269],
+      [0.139, 0.39],
+      [0, 0.39],
+    ],
+    48,
+    0.044,
+  )
+  hoop(metal, 0, 0.164, 0, w - 0.11, 0.009)
+  start('core')
+  cyl(trim, 0, 0.36, 0, 0.135, 0.135, 0.296)
+  for (const h of [0.265, 0.295, 0.33, 0.365]) hoop(eye, 0, h, 0, 0.135, 0.007)
+  start('armor')
+  turn(
+    shell,
+    [
+      [0.139, 0.248],
+      [0.169, 0.279],
+      [0.208, 0.37],
+      [0.216, 0.415],
+      [0.185, 0.444],
+      [0.124, 0.467],
+      [0.107, 0.546],
+      [0, 0.546],
+    ],
+    36,
+  )
+  hoop(trim, 0, 0.278, 0, 0.165, 0.016)
+  hoop(metal, 0, 0.302, 0, 0.18, 0.009)
+  cyl(trim, 0, 0.453, 0, 0.196, 0.222, 0.056)
+  hoop(metal, 0, 0.479, 0, 0.194, 0.013)
+  // The chest jewel repeats each army's ring motif.
+  const gem = royal ? 0.068 : 0.052
+  cyl(metal, 0, 0.383, 0.207, gem + 0.009, gem + 0.009, 0.037, 12, 0, pi / 2)
+  cyl(trim, 0, 0.383, 0.228, gem, gem, 0.013, 16, 0, pi / 2)
+  ball(eye, 0, 0.383, 0.24, gem * 0.59, gem * 0.59, 0.02)
+  for (const s of [-1, 1]) {
+    start(s < 0 ? 'left' : 'right')
+    ball(trim, 0, 0, 0, 0.083, 0.086, 0.091)
+    cyl(shell, 0, -0.076, 0, 0.076, 0.084, 0.144, 16)
+    cyl(metal, 0, -0.117, 0, 0.087, 0.09, 0.024, 16)
+    if (rook) box(shell, 0, -0.01, 0, 0.209, 0.16, 0.226)
+    else ball(shell, 0, 0.006, 0, 0.096, 0.082, 0.107)
+    hoop(metal, 0, -0.024, 0, 0.091, 0.012)
+    ball(trim, 0, -0.179, 0.035, 0.075, 0.075, 0.076)
+    box(shell, 0, -0.184, 0.069, 0.132, 0.109, 0.095)
+    box(metal, 0, -0.19, 0.114, 0.088, 0.021, 0.015)
+  }
+  start('shield')
+  if (!pawn && !'bq'.includes(role)) {
+    cyl(metal, 0, 0, 0.019, 0.14, 0.14, 0.036, 8, 0, pi / 2)
+    cyl(trim, 0, 0, 0.044, 0.124, 0.124, 0.029, 8, 0, pi / 2)
+    hoop(shell, 0, 0, 0.065, 0.081, 0.013, 0)
+    ball(eye, 0, 0, 0.064, 0.041, 0.041, 0.02)
+  } else {
+    hoop(metal, 0, 0, 0.014, 0.077, 0.014, 0)
+    ball(eye, 0, 0, 0.023, 0.052)
+  }
+  start('weapon')
+  cyl(metal, 0, 0.043, 0, 0.021, 0.021, 0.329)
+  if ((royal && role == 'k') || horse) {
+    box(metal, 0, 0.115, 0, 0.206, 0.042, 0.063)
+    const blade = new T.OctahedronGeometry(1).scale(0.062, 0.289, 0.033)
+    make(blade, light, 0, 0.305, 0)
+    box(eye, 0, 0.253, 0.03, 0.015, 0.27, 0.01)
+    ball(eye, 0, 0.116, 0.039, 0.028)
+  } else if (rook) {
+    box(trim, 0, 0.226, 0, 0.214, 0.178, 0.211)
+    box(shell, 0, 0.236, 0, 0.221, 0.104, 0.218)
+    box(eye, 0, 0.243, 0.113, 0.151, 0.021, 0.013)
+  } else if (pawn) {
+    cyl(trim, 0, 0.115, 0, 0.038, 0.043, 0.19)
+    make(new T.OctahedronGeometry(0.053).scale(1, 1.8, 1), eye, 0, 0.26, 0)
+  } else {
+    cyl(metal, 0, 0.12, 0, 0.017, 0.021, 0.69)
+    hoop(metal, 0, 0.493, 0, 0.1, 0.016, 0)
+    make(new T.OctahedronGeometry(0.067).scale(0.78, 1.42, 0.78), eye, 0, 0.493, 0)
+  }
+  start('head')
+  cyl(trim, 0, -0.206, 0, 0.113, 0.128, 0.09)
   if (horse) {
     hoop(trim, 0, 0.153, 0, white ? 0.185 : 0.231, 0.026)
     for (let s of [-1, 1]) {
@@ -128,8 +213,6 @@ function sculpt(role, side) {
   }
   for (const [id, v] of Object.entries(parts)) {
     v.geometry = mergeGeometries(v.g)
-    if (id == 'weapon') v.geometry.translate(-0.077, 0.229, -0.045)
-    if (id == 'shield') v.geometry.translate(0, 0.177, -0.038)
   }
   return Object.fromEntries(
     Object.entries(parts).map(([k, v]) => [k, { p: v.p, geometry: v.geometry }]),
@@ -158,9 +241,9 @@ export async function loadActors() {
           if (!tuned.has(m)) {
             tuned.add(m)
             const eye = /dome paint|iris/.test(m.name)
-            const gain = eye ? 1.37 : side == 'w' ? 1.04 : 0.922
+            const gain = eye ? 1.37 : side == 'w' ? 0.82 : 0.78
             if (side == 'b') m.color.multiply(new T.Color(1.05, 0.935, 1.3))
-            m.roughness = eye ? 0.22 : 0.72
+            m.roughness = eye ? 0.22 : 0.43
             if (/woven robe/.test(m.name)) m.color.multiply(new T.Color(1.45, 1.06, 1.78))
             m.onBeforeCompile = (shader) => {
               shader.fragmentShader = shader.fragmentShader.replace(
@@ -180,6 +263,7 @@ export async function loadActors() {
 }
 const pool = new Map()
 export function retire(actor) {
+  actor = actor.actor ?? actor
   if (!pool.has(actor.key)) pool.set(actor.key, [])
   pool.get(actor.key).push(actor)
 }
@@ -187,6 +271,7 @@ export function soldier(type, side, refresh, viewer = false) {
   const key = type + side
   if (!viewer && pool.get(key)?.length) {
     const actor = pool.get(key).pop()
+    actor.energy = 0
     actor.mesh.visible = true
     actor.mesh.scale.setScalar(sizes[type])
     return actor
@@ -195,79 +280,28 @@ export function soldier(type, side, refresh, viewer = false) {
     mesh = new T.Group(),
     body = new T.Group(),
     bones = {}
+  const white = side === 'w'
   mesh.add(body)
   mesh.scale.setScalar(sizes[type])
-  const asset = models[side],
-    figure = clone(asset.scene),
-    white = side == 'w'
-  body.add(figure)
-  figure.scale.set(0.785, 0.428, 0.645)
-  figure.position.y = 0.086
-  const mixer = new T.AnimationMixer(figure)
-  const actions = {}
-  for (const clip of asset.animations) {
-    const action = mixer.clipAction(clip)
-    action.play()
-    action.weight = 0
-    actions[clip.name] = action
-  }
-  const joint = (name) => figure.getObjectByName(name)
-  const eyeL = joint('eye_l'),
-    eyeR = joint('eye_r')
-  const skull = joint('Head'),
-    upperL = joint('upperarm_l'),
-    upperR = joint('upperarm_r')
-  const lowerL = joint('lowerarm_l'),
-    lowerR = joint('lowerarm_r')
-  const swordHand = joint('hand_l'),
-    shieldHand = joint('hand_r')
-  const scale = new T.Vector3(white ? 2.41 : 2.23, white ? 3.62 : 3.27, white ? 2.21 : 2.25)
-  // Attach the role-specific regalia to the skull, retaining each mesh's own rig.
-  const kit = new T.Group()
-  skull.add(kit)
-  kit.scale.set(
-    1 / (scale.x * figure.scale.x),
-    1 / (scale.y * figure.scale.y),
-    1 / (scale.z * figure.scale.z),
-  )
-  kit.position.set(0, white ? 0.102 : 0.09, white ? -0.054 : 0.026)
   for (const [name, v] of Object.entries(parts)) {
-    const bone = new T.Mesh(v.geometry, enamel)
-    bone.castShadow = true
-    bone.receiveShadow = true
-    bones[name] = bone
-    if (name == 'head') kit.add(bone)
-    else if (name == 'base') mesh.add(bone)
-    else body.add(bone)
+    const obj = new T.Mesh(v.geometry, enamel)
+    bones[name] = obj
+    obj.castShadow = true
+    obj.receiveShadow = true
+    ;(name === 'base' || name === 'core' ? mesh : body).add(obj)
   }
-  const angle = type == 'n' ? 0.52 : 0.22
-  // Convert the model-space motion to each joint's local frame.
-  const parentRotation = new T.Quaternion(),
-    direction = new T.Vector3(),
-    invFigure = new T.Matrix4(),
-    relative = new T.Matrix4()
-  function rotate(bone, axis, angle) {
-    bone.parent.updateWorldMatrix(true, false)
-    relative.multiplyMatrices(invFigure, bone.parent.matrixWorld)
-    parentRotation.setFromRotationMatrix(relative).invert()
-    direction.copy(axis).applyQuaternion(parentRotation)
-    bone.rotateOnWorldAxis(direction, angle)
-  }
-  const anchor = new T.Vector3(),
-    local = new T.Matrix4(),
-    axis = new T.Vector3(1, 0, 0),
-    twist = new T.Vector3(0, 0, 1)
-  function grip(item, hand, x, y, z, rx, rz) {
-    if (!item) return
-    hand.updateWorldMatrix(true, false)
-    local.copy(body.matrixWorld).invert().multiply(hand.matrixWorld)
-    anchor.setFromMatrixPosition(local)
-    item.position.copy(anchor)
-    item.position.x += x
-    item.position.y += y
-    item.position.z += z
-    item.rotation.set(rx, 0, rz)
-  }
+  const face = models[side].scene.clone()
+  const skull = bones.head
+  skull.add(face)
+  // Source heads in their bind pose. No limb or nonuniform rig scaling.
+  const size = white ? 1.69 : 1.55
+  face.scale.setScalar(size)
+  face.position.set(0, -size * (white ? 1.668 : 1.677), white ? -0.012 : -0.046)
+  const angle = type === 'n' ? 0.51 : 0.17
+  const w = type === 'r' ? 0.222 : 0.19
+  bones.right.add(bones.weapon)
+  bones.left.add(bones.shield)
+  const actor = { mesh, pose, angle, bones, skull, key, energy: 0 }
   function pose(
     yaw,
     step = 0,
@@ -281,58 +315,36 @@ export function soldier(type, side, refresh, viewer = false) {
     look = 0,
     idle = 0,
   ) {
+    const f = actor.energy
+    const breathing = Math.sin(idle * 2.35) * f
     mesh.rotation.y = yaw
-    body.rotation.x = 0.055 * walk - 0.24 * wind + 0.34 * hit - 0.56 * recoil - fall * 1.35
-    body.rotation.y = wind * 0.43 - hit * 0.5
-    const motion = type == 'n' ? 'Jump' : step > 3 ? 'Run' : 'Walk'
-    for (const [n, a] of Object.entries(actions)) {
-      a.weight = n == 'Idle' ? 1 - phase : n == motion ? phase : 0
-      a.time =
-        n == 'Idle'
-          ? idle % a.getClip().duration
-          : n == 'Jump'
-            ? (travel % 1) * a.getClip().duration
-            : (travel % 1) * a.getClip().duration
-    }
-    // Apply the original pose first, then layer the attack on its shoulder joints.
-    if (skull.rest)
-      for (const b of [skull, upperL, upperR, lowerL, lowerR]) b.quaternion.copy(b.rest)
-    mixer.update(0)
-    for (const b of [skull, upperL, upperR, lowerL, lowerR]) {
-      b.rest ??= new T.Quaternion()
-      b.rest.copy(b.quaternion)
-    }
-    skull.scale.copy(scale)
-    if (white) {
-      eyeL.scale.setScalar(1.13)
-      eyeR.scale.setScalar(1.13)
-    }
-    skull.rotateX((white ? -0.722 : -0.63) + look + wind * 0.19 + hit * 0.09 + recoil * 0.35)
-    const blade = 'kn'.includes(type),
-      cast = 'bq'.includes(type)
-    const lift = blade
-      ? wind * 2.15 + hit * 1.15
-      : cast
-        ? wind * 1.82 + hit * 1.17
-        : wind * 0.42 + hit * 1.55
-    figure.updateWorldMatrix(true, false)
-    invFigure.copy(figure.matrixWorld).invert()
-    rotate(upperL, axis, -lift - recoil * 0.95)
-    rotate(upperL, twist, (white ? 0.083 : 0.036) + wind * 0.38)
-    rotate(upperR, axis, -0.095 - 0.53 * wind - 1.11 * recoil)
-    rotate(upperR, twist, white ? -0.088 : -0.044)
-    rotate(lowerL, axis, -0.176 - 0.37 * wind)
-    rotate(lowerR, axis, -0.17)
-    grip(
-      bones.weapon,
-      swordHand,
-      0.001,
-      -0.043,
-      0.01,
-      wind * -0.94 + hit * (blade ? 1.26 : cast ? 0.78 : 0.12),
-      -0.26 * (1 - hit),
+    body.position.y = 0.127 * f + 0.009 * breathing + 0.022 * walk
+    body.rotation.x = 0.06 * walk - 0.16 * wind + 0.2 * hit - 0.26 * recoil - 0.59 * fall
+    body.rotation.y = wind * 0.33 - hit * 0.36
+    skull.position.set(0, 0.68 + 0.037 * f + 0.006 * breathing, 0)
+    skull.rotation.x =
+      (viewer ? -0.05 : white ? -0.56 : -0.47) +
+      0.44 * (viewer ? 0 : look) +
+      0.14 * wind +
+      0.1 * hit
+    skull.rotation.y = -body.rotation.y * 0.7
+    bones.left.position.set(-w - f * 0.092, 0.405 + 0.04 * f, 0)
+    bones.right.position.set(w + f * 0.092, 0.405 + 0.04 * f, 0)
+    const swing = phase * Math.sin(travel * 2 * pi) * 0.31
+    bones.left.rotation.set(-0.86 * f - 0.51 * recoil + swing, 0, -0.22 * f)
+    bones.right.rotation.set(
+      -0.68 * f - 1.42 * wind - 0.74 * hit - 0.77 * recoil - swing,
+      0,
+      0.24 * f,
     )
-    grip(bones.shield, shieldHand, -0.018, -0.015, 0.064, -0.09 - recoil * 0.52, 0)
+    bones.shield.position.set(0, -0.173, 0.124)
+    bones.shield.rotation.x = -bones.left.rotation.x
+    bones.weapon.position.set(0, -0.171, 0.088)
+    bones.weapon.rotation.set(-bones.right.rotation.x - 0.73 * wind + hit * 1.35, 0, -0.4 * f)
+    for (const item of [bones.weapon, bones.shield]) {
+      item.visible = f > 0.04
+      item.scale.setScalar(Math.max(0.001, f))
+    }
   }
-  return { mesh, pose, angle, bones, skull, key }
+  return actor
 }

@@ -32,12 +32,15 @@ function setup() {
       canvas.clientHeight !== canvas.height / renderer.getPixelRatio()
     )
       renderer.setSize(w, h, false)
-    const d = Math.max(3, 3.58 / camera.aspect)
-    camera.position.set(0, 0.92, d)
+    const d = Math.max(3.29, 3.93 / camera.aspect)
+    camera.position.set(0, 1.14, d)
     camera.lookAt(0, 0.64, 0)
     camera.updateProjectionMatrix()
     for (let i = 0; i < 2; i++) {
       let a = actors[i]
+      a.energy = reduce.matches
+        ? 0
+        : T.MathUtils.smoothstep(0.5 - 0.5 * Math.cos(t * 0.0016), 0.21, 0.79)
       a.pose(
         angle + (i ? -0.22 : 0.22) + (spin && !reduce.matches ? 0.135 * Math.sin(t * 0.001) : 0),
         0,
@@ -87,7 +90,7 @@ function setup() {
     spin = true
     for (const s of ['w', 'b']) {
       const actor = (gallery[type + s] ??= soldier(type, s, null, true))
-      actor.mesh.position.x = s == 'w' ? -0.456 : 0.456
+      actor.mesh.position.x = s == 'w' ? -0.49 : 0.49
       if (type == 'p') {
         actor.mesh.scale.setScalar(0.985)
       }

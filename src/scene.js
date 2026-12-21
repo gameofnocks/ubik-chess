@@ -1,3 +1,4 @@
+import { makeGate } from './gate.js'
 import { district } from './district.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -71,6 +72,8 @@ export function createScene(canvas) {
   plate(8.487, 0.043, -0.123, new T.MeshBasicMaterial({ color: 0xff542b }), 0.01)
   plate(8.51, 0.124, -0.054, mat(0x2a3039, 0.26, 0.52), 0.029)
   plate(8.044, 0.022, 0.009, mat(0x978573, 0.3, 0.55), 0.008)
+  const tiles = []
+  const gate = makeGate(board, tiles)
   const tile = new RoundedBoxGeometry(0.998, 0.032, 0.998, 1, 0.007)
   const tileM = [mat(0xc0b8a9, 0.41, 0.13), mat(0x424e60, 0.34, 0.22)]
   for (let i = 0; i < 64; i++) {
@@ -79,6 +82,7 @@ export function createScene(canvas) {
     const square = mesh(tile, tileM[(x + z) % 2], board)
     square.position.set(x - 3.5, 0.031, z - 3.5)
     square.receiveShadow = true
+    tiles.push(square)
   }
   let labelMap = canvasMap(2048, 256, (c) => {
     c.fillStyle = '#ebdfcf'
@@ -310,7 +314,8 @@ export function createScene(canvas) {
     const dir = (duel ? defender.end : o.end).clone().sub(o.from).normalize()
     const yaw = Math.atan2(dir.x, dir.z)
     const walk = duel ? smooth(t / 0.345) : smooth(t)
-    const advance = duel ? smooth((t - 0.685) / 0.28) : 0
+    const trap = duel && animation.move.trap
+    const advance = duel ? (trap ? smooth((t - 0.815) / 0.175) : smooth((t - 0.685) / 0.28)) : 0
     const orientation = smooth(t / 0.22) * (1 - smooth((t - 0.75) / 0.25))
     const wind = duel ? smooth((t - 0.249) / 0.159) * (1 - smooth((t - 0.41) / 0.115)) : 0
     const hit = duel ? smooth((t - 0.411) / 0.113) * (1 - smooth((t - 0.545) / 0.201)) : 0
@@ -338,6 +343,12 @@ export function createScene(canvas) {
       let recoil = smooth((t - 0.514) / 0.073),
         fall = smooth((t - 0.574) / 0.175)
       const d = defender
+      d.actor.energy = smooth(t / 0.3)
+      if (trap) {
+        gate.play(d.end, o.color, (t - 0.413) / 0.409)
+        fall = 0
+        recoil *= 0.56
+      }
       const otherYaw = Math.atan2(-dir.x, -dir.z)
       d.pose(
         d.yaw + (otherYaw - d.yaw) * smooth(t / 0.3),
@@ -356,6 +367,14 @@ export function createScene(canvas) {
       d.mesh.scale.copy(d.size).multiplyScalar(Math.max(0.001, 1 - fall))
       d.shadow.scale.setScalar(1 - fall)
       d.mesh.visible = t < 0.75
+      if (trap) {
+        const drop = clamp((t - 0.547) / 0.181)
+        d.mesh.position.copy(d.end)
+        d.mesh.position.y -= 1.85 * drop * drop
+        d.mesh.rotation.y += drop * 1.95
+        d.mesh.visible = drop < 1
+        d.shadow.visible = t < 0.44
+      }
       burst(o, t, d.end, dir)
       track(o, t)
     }
@@ -366,6 +385,8 @@ export function createScene(canvas) {
       if (o.type == 'r') o.mesh.position.addScaledVector(dir, hit * 0.088)
     }
     const blend = smooth(walk / 0.14) * (1 - smooth((walk - 0.86) / 0.14))
+    o.actor.energy =
+      Math.max(animation.awake ? 1 : smooth(t / 0.2), 0) * (1 - smooth((t - 0.812) / 0.188))
     o.pose(
       rot,
       o.from.distanceTo(o.end),
@@ -381,6 +402,8 @@ export function createScene(canvas) {
     o.shadow.position.set(o.mesh.position.x, 0.05, o.mesh.position.z)
   }
   function clearBattle() {
+    gate.stop()
+    marker.visible = true
     animation = null
     film = false
     effects.visible = false
@@ -390,14 +413,29 @@ export function createScene(canvas) {
       defender = null
     }
   }
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  let raised = null
   function frame(time) {
     raf = 0
+    for (const o of objects) {
+      if (animation && o.from) continue
+      const goal = raised === o.s ? 1 : 0
+      if (o.actor.energy === goal) continue
+      const frac = reduce.matches ? 1 : clamp((time - o.transitionAt) / 365)
+      o.actor.energy = T.MathUtils.lerp(o.initial, goal, smooth(frac))
+      o.pose(o.yaw)
+      if (frac < 1) render()
+    }
     if (animation) {
       if (animation.start == null) animation.start = time
       const t = clamp((time - animation.start) / animation.duration)
       for (let o of objects) if (o.from) moveActor(o, t)
       if (t < 1) render()
-      else clearBattle()
+      else {
+        const done = animation.move.done
+        clearBattle()
+        done?.()
+      }
     }
     for (const p of [...particles]) {
       let t = (time - p.start) / 710
@@ -462,7 +500,13 @@ export function createScene(canvas) {
       ) {
         from = toWorld(s == move.to ? move.from : (move.flags == 'k' ? 'h' : 'a') + s[1], flip)
         from.y = 0.05
-        animation = { start: null, duration: defender ? 1750 : 543, move }
+        animation = {
+          start: null,
+          awake: raised === move.from,
+          duration: move.trap ? 2440 : defender ? 1750 : 663,
+          move,
+        }
+        if (move.trap) marker.visible = false
         const pulse = mesh(
           ringG,
           new T.MeshBasicMaterial({
@@ -472,7 +516,7 @@ export function createScene(canvas) {
           }),
         )
         pulse.visible = false
-        pulse.start = performance.now() + (defender ? 947 : 430)
+        pulse.start = performance.now() + (move.trap ? 1935 : defender ? 947 : 535)
         pulse.position.copy(end)
         pulse.position.y = 0.065
         particles.push(pulse)
@@ -483,11 +527,32 @@ export function createScene(canvas) {
       hitBox.scale.y = piece.scale.y
       hitBox.updateMatrixWorld()
       hitBox.userData.square = s
-      objects.push({ ...actor, s, end, shadow, type, from, color, yaw, hitBox })
+      objects.push({
+        actor,
+        initial: 0,
+        transitionAt: performance.now(),
+        ...actor,
+        s,
+        end,
+        shadow,
+        type,
+        from,
+        color,
+        yaw,
+        hitBox,
+      })
     }
     render()
   }
   function marks(list) {
+    const selected = list.find((m) => m[1] === 'selected')?.[0] ?? null
+    if (raised !== selected) {
+      raised = selected
+      for (const o of objects) {
+        o.transitionAt = performance.now()
+        o.initial = o.actor.energy
+      }
+    }
     marker.clear()
     for (let [s, kind] of list) {
       let tint = ['last', 'selected', 'check'].includes(kind),

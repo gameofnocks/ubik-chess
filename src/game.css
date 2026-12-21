@@ -687,3 +687,138 @@ dialog:has(#models) {
   opacity: 0.65;
   letter-spacing: 1px;
 }
+#demo {
+  border: 1px solid #fff5;
+  background: #0b1520aa;
+  color: #fff;
+  gap: 8px;
+  font-size: 14px;
+  padding: 12px 18px;
+  border-radius: 32px;
+  backdrop-filter: blur(12px);
+}
+#demo:hover {
+  background: #32405d;
+}
+@media (max-width: 480px) {
+  #launch {
+    gap: 7px;
+  }
+  #demo {
+    padding: 10px;
+    font-size: 12px;
+  }
+  #demo svg {
+    display: none;
+  }
+  #launch .primary {
+    padding: 0 18px;
+  }
+}
+#realm {
+  height: clamp(42px, 3.55vw, 60px);
+  padding: 0 16px;
+  gap: 8px;
+  font-size: 14px;
+  border: 1px solid #ffc9a787;
+  background: #201629aa;
+  color: #ffdbc8;
+  border-radius: 32px;
+}
+#realm:hover {
+  background: #753423;
+}
+#realm svg {
+  width: 18px;
+  height: 18px;
+}
+#onlinePanel .profile,
+.leader {
+  display: flex;
+  justify-content: space-between;
+  margin: 9px 0;
+}
+#onlinePanel .leader {
+  font-size: 13px;
+  border-top: 1px solid #ffffff1f;
+  padding-top: 10px;
+}
+#onlinePanel b {
+  color: #ffb390;
+}
+#onlinePanel .fine,
+#onlinePanel small,
+.venueNote {
+  font-size: 12px;
+  color: #c5cfdf;
+}
+#onlinePanel .fine {
+  line-height: 1.55;
+}
+#onlinePanel .venue {
+  justify-content: space-between;
+  padding: 15px;
+}
+#onlinePanel .venue:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#onlinePanel .tagline {
+  font-size: 12px;
+  color: #ffbd9a;
+  margin-bottom: 12px;
+}
+#onlinePanel .choice {
+  font-size: 12px;
+}
+#onlinePanel p {
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#inviteUrl {
+  user-select: text;
+  background: #0b1520;
+  color: white;
+  border: 1px solid #fff4;
+  padding: 11px;
+  width: 100%;
+  border-radius: 8px;
+  font: 12px monospace;
+}
+#networkError {
+  color: #ff9581;
+  font-size: 13px;
+}
+.venueNote {
+  margin: 16px 0 0;
+  text-align: center;
+}
+@media (max-width: 820px) {
+  #realm {
+    width: 42px;
+    padding: 0;
+  }
+  #realm span {
+    display: none;
+  }
+  header nav {
+    gap: 5px;
+  }
+}
+@media (max-width: 540px) {
+  #realm,
+  header .round {
+    height: 32px;
+    width: 32px;
+  }
+  h1,
+  body.intro h1 {
+    font-size: min(7vw, 34px);
+  }
+}
+@media (max-width: 380px) {
+  header #full {
+    display: none;
+  }
+}

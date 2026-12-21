@@ -1,3 +1,4 @@
+import { api, onlinePanel } from './online.js'
 import { loadActors } from './cast.js'
 import { display } from './showroom.js'
 import { Chess } from 'chess.js'
@@ -121,11 +122,160 @@ async function boot() {
     drag = null,
     overTimer
   const colorName = (c) => (c == 'w' ? 'UBIK' : 'AIXBT')
+  let online = null,
+    sending = false,
+    poll = null,
+    realmUI,
+    networkEpoch = 0
+  function venue(id) {
+    locationId = id
+    board?.location(id)
+    showWorld()
+    $('venue').textContent = venues[id]
+    document.body.classList.toggle('lake', !!id)
+  }
+  function nameOfWinner(state) {
+    return state.result === 'cancel'
+      ? 'Match cancelled'
+      : state.result === 'draw'
+        ? 'Draw'
+        : state.result === state.side
+          ? 'You win'
+          : 'You lost'
+  }
+  function onlineStatus() {
+    if (!online) return
+    $('undo').disabled = true
+    $('light').className = game.turn() === 'b' ? 'black' : ''
+    $('state').textContent = online.result
+      ? nameOfWinner(online)
+      : online.waiting
+        ? 'Waiting for player'
+        : (game.inCheck() ? 'Check · ' : '') +
+          (game.turn() === human ? 'Your move' : 'Opponent to move')
+    $('info').textContent = online.result
+      ? '+' + online.points + ' pts'
+      : online.waiting
+        ? 'Open Realm for your link'
+        : colorName(human) +
+          ' vs ' +
+          online.opponent +
+          ' · ' +
+          (online.level === null ? 'Online' : levels[online.level])
+  }
+  function finishOnline() {
+    clearTimeout(poll)
+    overTimer = setTimeout(
+      () => {
+        if (!online?.result || modal.open) return
+        openPanel(
+          nameOfWinner(online),
+          '<p>' +
+            (result()?.[1] || 'Match ended') +
+            ' · +' +
+            online.points +
+            ' pts</p><button class="primary" id="standings">Leaderboard</button>',
+        )
+        $('standings').onclick = realmUI.open
+      },
+      board?.busy() ? 2550 : 150,
+    )
+  }
+  function updateMatch(next) {
+    const wasWaiting = online.waiting
+    online = next
+    if (wasWaiting && !next.waiting && $('inviteUrl')) modal.close()
+    let last
+    for (const m of next.line.slice(records.length)) {
+      last = game.move(m)
+      records.push(last)
+    }
+    if (last) {
+      selection = null
+      targets = []
+      last.trap =
+        !!last.captured &&
+        (last.flags.includes('e') || records.filter((x) => x.captured).length % 5 === 1)
+      draw(last)
+      if (!flat && last.captured && !reducedMotion.matches)
+        hitTimer = setTimeout(() => strike(last.to, true, game.inCheck()), last.trap ? 1280 : 910)
+      else strike(last.to, !!last.captured, game.inCheck())
+    }
+    onlineStatus()
+    if (next.result) finishOnline()
+  }
+  async function sync(m) {
+    if (!online || online.result || sending) return
+    clearTimeout(poll)
+    if (!m && (flying || (!flat && board.busy()))) {
+      poll = setTimeout(() => sync(), 300)
+      return
+    }
+    const epoch = networkEpoch
+    sending = true
+    try {
+      const data = m
+        ? await api('move', {
+            id: online.id,
+            ply: records.length,
+            from: m.from,
+            to: m.to,
+            promotion: m.promotion,
+          })
+        : await api('game?id=' + online.id)
+      if (epoch === networkEpoch) updateMatch(data)
+    } catch (error) {
+      if (epoch === networkEpoch) $('info').textContent = error.message + ' · Retrying'
+    } finally {
+      if (epoch === networkEpoch) {
+        sending = false
+        if (online && !online.result) poll = setTimeout(() => sync(), 950)
+      }
+    }
+  }
+  function startOnline(state) {
+    initAudio()
+    cancel()
+    modal.close()
+    online = state
+    mode = 1
+    human = state.side
+    reverse = human === 'b'
+    selection = null
+    targets = []
+    records = []
+    drag = null
+    intro = false
+    flying = false
+    flat = !board
+    document.body.classList.remove('intro', 'flying')
+    $('launch').hidden = true
+    $('place').disabled = true
+    game.reset()
+    for (const m of state.line) records.push(game.move(m))
+    venue(state.venue)
+    board?.fly(0, () => {})
+    draw()
+    if (state.waiting) realmUI.waiting(state)
+    if (state.result) finishOnline()
+    else if (
+      !state.waiting &&
+      state.venue === 0 &&
+      state.line.length === 0 &&
+      board &&
+      !reducedMotion.matches
+    )
+      startFlight()
+    else sync()
+  }
   const aiTurn = () => !mode && game.turn() != human && !game.isGameOver()
   const aiURL = URL.createObjectURL(
     new Blob([JSON.parse($('worker').textContent)], { type: 'text/javascript' }),
   )
   function cancel() {
+    clearTimeout(poll)
+    networkEpoch++
+    sending = false
     clearTimeout(moveTimer)
     clearTimeout(hitTimer)
     if (job) {
@@ -136,7 +286,7 @@ async function boot() {
     clearTimeout(overTimer)
   }
   function computer() {
-    if (!aiTurn() || job) return
+    if (online || !aiTurn() || job) return
     const token = (job = {}),
       start = performance.now()
     function respond(move) {
@@ -248,6 +398,7 @@ async function boot() {
         ? 'Local game  ·  Move ' + game.moveNumber()
         : colorName(human) + ' vs ' + colorName(human == 'w' ? 'b' : 'w') + '  ·  ' + levels[level]
     $('undo').disabled = records.length < (!mode && human == 'b' ? 2 : 1)
+    onlineStatus()
   }
   function select(s) {
     selection = s
@@ -256,16 +407,23 @@ async function boot() {
     if (s) strike(s, false, false, true)
   }
   function play(m) {
+    if (online) {
+      sync(m)
+      return
+    }
     const move = game.move(m)
     shine = performance.now()
     records.push(move)
+    move.trap =
+      !!move.captured &&
+      (move.flags.includes('e') || records.filter((x) => x.captured).length % 5 === 1)
     selection = null
     targets = []
     draw(move)
     const duel = move.captured && !flat && !reducedMotion.matches
     if (duel) {
       strike(move.from, false, false, true)
-      hitTimer = setTimeout(() => strike(move.to, true, game.inCheck()), 910)
+      hitTimer = setTimeout(() => strike(move.to, true, game.inCheck()), move.trap ? 1280 : 910)
     } else strike(move.to, !!move.captured, game.inCheck())
     const end = result()
     if (end)
@@ -282,9 +440,9 @@ async function boot() {
           )
           $('again').onclick = () => reset(mode, level, human)
         },
-        duel ? 1830 : 800,
+        duel ? (move.trap ? 2560 : 1830) : 800,
       )
-    else if (duel) moveTimer = setTimeout(computer, 1540)
+    else if (duel) moveTimer = setTimeout(computer, move.trap ? 2350 : 1540)
     else computer()
   }
   function submit(s) {
@@ -314,6 +472,7 @@ async function boot() {
   function reset(a, b, c) {
     cancel()
     modal.close()
+    online = null
     mode = a
     level = b
     human = c
@@ -322,7 +481,9 @@ async function boot() {
     selection = null
     targets = []
     game.reset()
+    if (!mode) venue(human === 'w' ? 1 : 0)
     startFlight()
+    $('place').disabled = !mode
   }
   function pick(e, base = false) {
     if (!flat) return board.pick(e.clientX, e.clientY, base)
@@ -338,7 +499,7 @@ async function boot() {
     const overhead = flat,
       first = intro
     intro = false
-    $('place').disabled = false
+    $('place').disabled = !!online || !mode
     document.body.classList.remove('intro')
     $('launch').hidden = true
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -378,12 +539,39 @@ async function boot() {
       document.body.classList.remove('flying')
       $('skip').hidden = true
       draw()
-      computer()
+      if (online) sync()
+      else computer()
     })
   }
   $('play').onclick = () => {
     initAudio()
-    reset(0, 1, 'w')
+    reset(0, 1, 'b')
+  }
+  let reverseDemo = false
+  $('demo').onclick = () => {
+    if (!board || board.busy()) return
+    initAudio()
+    const sample = new Chess(
+      reverseDemo ? '4k3/8/8/3q4/4N3/8/8/4K3 b - - 0 1' : '4k3/8/8/4b3/8/8/4R3/4K3 w - - 0 1',
+    )
+    const pieces = () => sample.board().flat().filter(Boolean)
+    board.fly(0, () => {})
+    board.update(pieces(), false)
+    const m = sample.move(reverseDemo ? 'Qxe4' : 'Rxe5')
+    reverseDemo = !reverseDemo
+    $('launch').hidden = true
+    document.body.classList.add('flying')
+    board.update(pieces(), false, {
+      ...m,
+      trap: true,
+      done: () => {
+        document.body.classList.remove('flying')
+        $('launch').hidden = false
+        $('demo').lastChild.textContent = 'Replay capture'
+        board.update(game.board().flat().filter(Boolean), false)
+      },
+    })
+    hitTimer = setTimeout(() => strike(m.to, true), 1280)
   }
   $('configure').onclick = () => $('new').click()
 
@@ -394,6 +582,7 @@ async function boot() {
       (!flat && board.busy()) ||
       !e.isPrimary ||
       e.button !== 0 ||
+      (online && (online.waiting || online.result || sending || game.turn() !== human)) ||
       aiTurn() ||
       game.isGameOver()
     )
@@ -493,7 +682,11 @@ async function boot() {
     if (records.length) panel.firstChild.scrollTop = panel.firstChild.scrollHeight
   }
   $('new').onclick = () => {
-    const options = [mode, level, human == 'w' ? 0 : 1]
+    if (online && !online.result) {
+      realmUI.open()
+      return
+    }
+    const options = [online ? 0 : mode, level, human == 'w' ? 0 : 1]
     function choices() {
       const groups = [
         ['Opponent', 'Computer', 'Local player'],
@@ -526,6 +719,15 @@ async function boot() {
                 '</div>',
           )
           .join('') +
+          (options[0]
+            ? '<div class="venueNote">Choose a location on the board</div>'
+            : '<div class="venueNote">' +
+              [
+                'vs AIXBT · Cooling Lakes',
+                'vs UBIK · Quiet Pavilions',
+                'Your opponent chooses the venue',
+              ][options[2]] +
+              '</div>') +
           '<button class="primary" id="start">Start game</button><div class="version">UBIK CHESS v' +
           document.querySelector('meta[name="application-version"]').content +
           '</div>',
@@ -604,12 +806,17 @@ async function boot() {
       $('skip').click()
       return
     }
-    if (intro && ['Enter', ' '].includes(e.key) && document.activeElement === document.body) {
+    if (
+      intro &&
+      !$('launch').hidden &&
+      ['Enter', ' '].includes(e.key) &&
+      document.activeElement === document.body
+    ) {
       e.preventDefault()
       $('play').click()
       return
     }
-    if (e.key == 'Escape') select(null)
+    if (e.key == 'Escape' && !intro) select(null)
   }
   control('full', 'Fullscreen')
   control('flip', 'Flip board')
@@ -623,9 +830,6 @@ async function boot() {
     document.body.classList.add('intro')
     board.preview()
     $('place').disabled = true
-    $('play').addEventListener('click', () => {
-      $('place').disabled = false
-    })
   }
   control('pieces', 'Pieces')
   $('pieces').hidden = !board
@@ -712,6 +916,12 @@ async function boot() {
   }
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(flicker)
 
+  realmUI = onlinePanel({
+    openPanel,
+    start: startOnline,
+    match: () => online,
+    getVenue: (i) => venues[i],
+  })
   $('loading').remove()
 }
 boot().catch((error) => {
