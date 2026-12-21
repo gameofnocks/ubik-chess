@@ -1,5 +1,10 @@
 # UBIK CHESS release history
 
+## v1.3.1 · Campaign portraits
+
+- Clicking an opponent’s portrait on the map or a match card now opens a single front-facing view. Zoom and outfit changes stay within that portrait.
+- Updated the match card to show the same front pose alongside the character description.
+
 ## v1.3.0 · Machine Chess Open
 
 - Added the official 3D capital model with 16 clickable landmarks, zoom, panning and skippable camera flights into each match.

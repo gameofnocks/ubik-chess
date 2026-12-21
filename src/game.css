@@ -1966,31 +1966,43 @@ dialog:has(.archivePhoto) h2 {
 #panel:has(.openArt) {
   margin-top: 0;
 }
+
+.opponentIntro {
+  display: grid;
+  grid-template-columns: 39% 1fr;
+  gap: 16px;
+  align-items: center;
+}
 #panel .openArt {
   position: relative;
   width: 100%;
-  margin-bottom: 15px;
   overflow: hidden;
   border-radius: 10px;
+  cursor: zoom-in;
+  background: #223145;
 }
-.openArt img {
-  width: 100%;
+.openArt canvas,
+.portraitFrame canvas {
   display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/5;
 }
-.openArt span {
+.openArt svg {
   position: absolute;
   bottom: 6px;
   right: 6px;
-  font-size: 11px;
-  background: #0e1725e3;
-  padding: 6px 10px;
-  border-radius: 15px;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  background: #0e1725b8;
+  border-radius: 7px;
 }
-#panel .openArt + strong {
+.opponentIntro strong {
   display: block;
   font-size: 15px;
-  margin-bottom: 6px;
-  line-height: 1.4;
+  line-height: 1.35;
+  margin-bottom: 8px;
 }
 #panel:has(.openArt) p {
   font-size: 13px;
@@ -2013,46 +2025,77 @@ dialog:has(.archivePhoto) h2 {
   padding-right: 34px;
   font-size: 34px;
 }
-.sheetView {
-  width: min(96vw, 1600px);
-  padding: 14px;
-  max-width: 96vw;
-  max-height: 94dvh;
-  border-radius: 14px;
+
+.portraitView {
+  width: min(92vw, 508px, calc(73dvh - 82px));
+  min-width: min(240px, 92vw);
+  padding: 16px;
+  border-radius: 19px;
+  background: #101b2a;
 }
-.sheetTools {
+.portraitTools,
+.portraitActions {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 0 14px;
-  flex-wrap: wrap;
 }
-.sheetTools strong {
-  margin-right: auto;
+.portraitTools {
+  margin-bottom: 13px;
+  justify-content: space-between;
 }
-.sheetTools button {
-  border-radius: 24px;
-  padding: 9px 14px;
-  background: #ffffff1a;
-  font-size: 13px;
+.portraitTools h2 {
+  font-size: clamp(25px, 5vh, 38px);
 }
-.sheetTools button:hover {
-  background: #ffffff33;
+.portraitTools .dismiss {
+  width: 34px;
+  flex-shrink: 0;
 }
-.sheetScroll {
-  overflow: auto;
-  max-height: 78dvh;
-  overscroll-behavior: contain;
+.portraitFrame {
+  border-radius: 11px;
+  overflow: hidden;
+  background: #223145;
 }
-.sheetScroll img {
-  display: block;
-  width: 100%;
+.portraitFrame canvas {
   cursor: zoom-in;
+  transform-origin: 50% 8%;
 }
-.sheetView.zoomed img {
-  width: 2752px;
-  max-width: none;
+.portraitView.zoomed canvas {
+  transform: scale(1.7);
   cursor: zoom-out;
+}
+.portraitActions {
+  justify-content: center;
+  margin-top: 13px;
+}
+.portraitActions button {
+  font-size: 13px;
+  background: #ffffff16;
+  padding: 9px 16px;
+  border-radius: 22px;
+}
+.portraitActions button:hover {
+  background: #ffffff30;
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  .portraitView[open] {
+    display: grid;
+    grid-template-columns: min(45vw, 65dvh) 1fr;
+    grid-template-rows: 1fr 1fr;
+    width: min(92vw, 570px);
+    gap: 10px 20px;
+  }
+  .portraitFrame {
+    grid-column: 1;
+    grid-row: 1/3;
+  }
+  .portraitTools {
+    align-self: start;
+  }
+  .portraitActions {
+    align-self: end;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }
 @media (max-width: 456px) {
   .openMode #roster {
@@ -2063,13 +2106,6 @@ dialog:has(.archivePhoto) h2 {
   }
   .openMode #modes button {
     padding: 7px 6px;
-  }
-  .sheetTools {
-    gap: 6px;
-  }
-  .sheetTools button {
-    font-size: 11px;
-    padding: 8px 10px;
   }
   .openMode #tier {
     font-size: 10px;

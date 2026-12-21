@@ -1,4 +1,4 @@
-# UBIK CHESS · Machine Chess Open v1.3.0
+# UBIK CHESS · Machine Chess Open v1.3.1
 
 A 3D chess game with transforming UBIK and AIXBT pieces. The offline game and the connected Realm share one interface. The server hosts private matches, validates moves, runs computer opponents, and keeps player scores.
 
@@ -10,7 +10,7 @@ Open **index.html** for practice without a server. Select **Pieces** to rotate t
 
 - The opening screen is the 3D [Ubikistan map](https://ubik.gold/studio/map). Pick a portrait, or use **The ladder** or the arrow keys to select a challenger. Select the same marker again to switch opponents at a shared stop. Zoom using the wheel or the plus and minus controls, then drag to pan. The middle control recenters the map.
 - Choose **Play** to read the match card, then **Begin match** to fly to the board. Skip with Escape or Space. System reduced motion skips flights. A browser without WebGL 2 offers the list and the overhead chessboard.
-- Select the large portrait to open the original sheet. Click **Zoom** to inspect details and **Fit** to see it all. Omar, Stjepan, CryptoHoops and Headroom have an alternate look. The opponent icon beside the turn indicator reopens the match card.
+- Select the large portrait on the map or the image on a match card to see one front-facing portrait. Click **Zoom** for a close-up and **Fit** to see the full portrait. Omar, Stjepan, CryptoHoops and Headroom have an alternate look. The opponent icon beside the turn indicator reopens the match card.
 - The [published ladder](https://ubikistan.github.io/archive/prototypes/chess-open/) starts with Nacho. Win by checkmate to unlock the next match. AIXBT is rung 27 and UBIK is rung 28. A hidden challenger follows. Later visible rungs can be tried in Practice without advancing. **New game → Choose on the Ubikistan map** leaves a local game. Returning to the map ends the current board.
 - Campaign wins persist by character ID in this browser under `ubik.machine-open.1` when local storage is available. Progress belongs to the current site or local file. It is separate from the server leaderboard. Realm remains available via the trophy.
 - **Free play** features 16 more archive matchups at the same landmarks. **Game settings** opens classic computer and same-device games. Play the 3D board as either UBIK (white) or AIXBT (purple). Opponents command one of those armies.
@@ -74,8 +74,8 @@ Realm has been tested with local accounts. Live provider sign-in still needs con
 ## Development
 
 - `src/roster.json` contains the published Machine Chess Open roster. `src/figures.json` identifies free-play sources. `src/opponents.js` assigns both sets to map nodes and contains the ladder rules.
-- `src/map-ui.js` handles markers, match cards and original character sheets. `src/world.js` loads the textured capital model and plans each flight. `src/atmosphere.js` generates audio and weather.
-- The self-contained HTML is about 66 MiB because it includes the original sheets, model and game assets. A first load can take longer on phones. The sheet viewer loads full images on demand.
+- `src/map-ui.js` handles markers, match cards and the portrait viewer. `src/portrait.js` frames the front pose for each outfit. `src/world.js` loads the textured capital model and plans each flight. `src/atmosphere.js` generates audio and weather.
+- The self-contained HTML is about 66 MiB because it includes the original sheets, model and game assets. A first load can take longer on phones. The portrait viewer reads the original artwork on demand.
 
 - `src/battles.js` builds replays from chess positions. `src/fx.js` contains the team-specific effects, tile fragments and checkmate effects.
 - `src/cast.js` builds the solid figures around the supplied face meshes. `src/scene.js` and `src/gate.js` animate play.

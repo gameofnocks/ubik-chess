@@ -1,3 +1,4 @@
+import { renderPortrait } from './portrait.js'
 import { rivals, players, ladder, frontier, earn } from './opponents.js'
 const $ = (id) => document.getElementById(id)
 const base = rivals.length,
@@ -12,7 +13,7 @@ const escape = (s) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 const thumbnailCache = new Map()
-// Read the two close-up frames as sprites. The full sheets remain untouched.
+// The small map pins use the upper-right close-up.
 let queue = Promise.resolve()
 function portrait(img, r) {
   if (img.dataset.key === r.key) return
@@ -55,35 +56,52 @@ function portrait(img, r) {
       if (img.dataset.key === r.key) img.src = src
     })
     .catch(() => {
-      if (img.dataset.key === r.key) img.src = sheetURL(r.sheet)
+      thumbnailCache.delete(r.id)
+      if (img.dataset.key === r.key) img.alt = r.name
     })
 }
-function showSheet(r) {
+function paintFront(canvas, r, path = r.sheet) {
+  canvas.setAttribute('role', 'img')
+  canvas.setAttribute('aria-label', r.name + ' facing forward')
+  renderPortrait(canvas, path, sheetURL(path)).catch(() => {
+    if (canvas.dataset.pose === path) canvas.replaceWith('Portrait unavailable')
+  })
+}
+function showPortrait(r) {
   const viewer = document.createElement('dialog')
-  viewer.className = 'sheetView'
+  viewer.className = 'portraitView'
+  viewer.setAttribute('aria-label', r.name + ' portrait')
   viewer.innerHTML =
-    '<div class="sheetTools"><strong>' +
+    '<div class="portraitTools"><h2>' +
     escape(r.name) +
-    '</strong><button class="alternate">Alternate look</button><button class="enlarge">Zoom</button><button class="dismiss">Close</button></div><div class="sheetScroll"><img alt="Full character sheet"></div>'
+    '</h2><button class="dismiss round" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div><div class="portraitFrame"><canvas></canvas></div><div class="portraitActions"><button class="alternate">Alternate look</button><button class="enlarge">Zoom</button></div>'
   document.body.append(viewer)
-  const img = viewer.querySelector('img')
-  img.src = sheetURL(r.sheet)
+  const canvas = viewer.querySelector('canvas')
+  paintFront(canvas, r)
   const alt = viewer.querySelector('.alternate')
   alt.hidden = !r.alternate_sheets.length
   let other = false
   alt.onclick = () => {
     other = !other
-    img.src = sheetURL(other ? r.alternate_sheets[0] : r.sheet)
+    paintFront(canvas, r, other ? r.alternate_sheets[0] : r.sheet)
     alt.textContent = other ? 'Original look' : 'Alternate look'
   }
   const zoom = viewer.querySelector('.enlarge')
-  img.onclick = zoom.onclick = () => {
+  canvas.onclick = zoom.onclick = () => {
     zoom.textContent = viewer.classList.toggle('zoomed') ? 'Fit' : 'Zoom'
   }
   viewer.querySelector('.dismiss').onclick = () => viewer.close()
   viewer.onclose = () => viewer.remove()
   viewer.onclick = (e) => {
-    if (e.target === viewer) viewer.close()
+    if (e.target !== viewer) return
+    const box = viewer.getBoundingClientRect()
+    if (
+      e.clientX < box.left ||
+      e.clientX > box.right ||
+      e.clientY < box.top ||
+      e.clientY > box.bottom
+    )
+      viewer.close()
   }
   viewer.showModal()
 }
@@ -104,11 +122,11 @@ export function createMapUI({ board, venue, openPanel, start }) {
     const copy =
       '<div class="fileNo">Machine Chess Open · ' +
       rung(r) +
-      '</div><button class="openArt" aria-label="View full character sheet"><img alt=""><span>Full sheet ↗</span></button><strong>' +
+      '</div><div class="opponentIntro"><button class="openArt" aria-label="View portrait"><canvas></canvas><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button><div><strong>' +
       escape(r.role) +
       '</strong><p>' +
       escape(r.play) +
-      '</p>' +
+      '</p></div></div>' +
       (r.line ? '<blockquote>“' + escape(r.line) + '”</blockquote>' : '') +
       '<p class="assignment">' +
       r.venue +
@@ -135,8 +153,8 @@ export function createMapUI({ board, venue, openPanel, start }) {
         ' ↗</a>',
     )
     const art = document.querySelector('.openArt')
-    art.querySelector('img').src = sheetURL(r.sheet)
-    art.onclick = () => showSheet(r)
+    paintFront(art.querySelector('canvas'), r)
+    art.onclick = () => showPortrait(r)
     if (ready) $('beginOpen').onclick = () => start(i, !practice)
   }
   function dossier(i) {
@@ -165,7 +183,7 @@ export function createMapUI({ board, venue, openPanel, start }) {
   }
   $('bust').innerHTML =
     '<img alt=""><span></span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.3"/></svg>'
-  $('bust').onclick = () => (campaign ? showSheet(players[current]) : dossier(current))
+  $('bust').onclick = () => (campaign ? showPortrait(players[current]) : dossier(current))
   const pins = rivals.map((_, arena) => {
     const b = document.createElement('button')
     b.dataset.index = arena
@@ -196,12 +214,9 @@ export function createMapUI({ board, venue, openPanel, start }) {
       ? r.role
       : r.style + '  ·  You play ' + (r.side === 'b' ? 'UBIK' : 'AIXBT')
     $('challenge').textContent = practice ? 'Practice' : 'Play'
-    $('bust').querySelector('span').textContent = campaign ? 'Full sheet' : r.file
-    $('bust').title = r.name + (campaign ? ' · Full character sheet' : ' · State Archive')
-    $('bust').setAttribute(
-      'aria-label',
-      campaign ? 'View full character sheet' : 'Open character file',
-    )
+    $('bust').querySelector('span').textContent = campaign ? 'Portrait' : r.file
+    $('bust').title = r.name + (campaign ? ' · Portrait' : ' · State Archive')
+    $('bust').setAttribute('aria-label', campaign ? 'View portrait' : 'Open character file')
     portrait($('bust').querySelector('img'), r)
     $('rival').classList.toggle('longName', r.name.length > 10)
     $('scout').className = 'side' + r.side

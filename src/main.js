@@ -1147,7 +1147,7 @@ async function boot() {
       document.fullscreenElement ? 'exit' : 'full',
     )
   document.onkeydown = (e) => {
-    if (modal.open || document.querySelector('.sheetView[open]') || e.repeat) return
+    if (modal.open || document.querySelector('.portraitView[open]') || e.repeat) return
     if (screening) {
       if (e.key === 'Escape' || e.key === ' ') {
         e.preventDefault()
