@@ -1,10 +1,20 @@
-# UBIK CHESS · Battles v1.2.0
+# UBIK CHESS · Machine Chess Open v1.3.0
 
 A 3D chess game with transforming UBIK and AIXBT pieces. The offline game and the connected Realm share one interface. The server hosts private matches, validates moves, runs computer opponents, and keeps player scores.
 
 ## Try it locally
 
 Open **index.html** for practice without a server. Select **Pieces** to rotate the figures and watch their armor unfold. Select **Battle gallery** to try all twelve finishers and both checkmate scenes. Switch between UBIK and AIXBT above the gallery.
+
+## Machine Chess Open
+
+- The opening screen is the 3D [Ubikistan map](https://ubik.gold/studio/map). Pick a portrait, or use **The ladder** or the arrow keys to select a challenger. Select the same marker again to switch opponents at a shared stop. Zoom using the wheel or the plus and minus controls, then drag to pan. The middle control recenters the map.
+- Choose **Play** to read the match card, then **Begin match** to fly to the board. Skip with Escape or Space. System reduced motion skips flights. A browser without WebGL 2 offers the list and the overhead chessboard.
+- Select the large portrait to open the original sheet. Click **Zoom** to inspect details and **Fit** to see it all. Omar, Stjepan, CryptoHoops and Headroom have an alternate look. The opponent icon beside the turn indicator reopens the match card.
+- The [published ladder](https://ubikistan.github.io/archive/prototypes/chess-open/) starts with Nacho. Win by checkmate to unlock the next match. AIXBT is rung 27 and UBIK is rung 28. A hidden challenger follows. Later visible rungs can be tried in Practice without advancing. **New game → Choose on the Ubikistan map** leaves a local game. Returning to the map ends the current board.
+- Campaign wins persist by character ID in this browser under `ubik.machine-open.1` when local storage is available. Progress belongs to the current site or local file. It is separate from the server leaderboard. Realm remains available via the trophy.
+- **Free play** features 16 more archive matchups at the same landmarks. **Game settings** opens classic computer and same-device games. Play the 3D board as either UBIK (white) or AIXBT (purple). Opponents command one of those armies.
+- Arena assignments, camera paths, lighting, synthesized music and weather are game adaptations. The roster fixes the order, roles, lines, looks and engine parameters. Cicada plays at Relay Line. The style tags influence some move choices. Flavor text does not change standard chess rules or add a timer. The search has time limits, so the reached depth varies by device. No Elo ratings have been measured.
 
 ## Battle controls
 
@@ -36,7 +46,7 @@ npm run demo
 
 Open [the Realm](http://127.0.0.1:4173/?online). Select **Try a demo account**. To play both sides, create an invitation and paste its link into a private window on the same machine. Choose a second demo account and accept. Two tabs with the same cookies share one account. The localhost invitation works only on this computer.
 
-**Play** starts a practice game against UBIK at Quiet Pavilions. The settings button lets you play as UBIK against AIXBT at Cooling Lakes, or play a friend on one device. Use **Realm** (trophy) for scoring matches and the leaderboard.
+The demo server defaults to port 4173. Set `PORT=4175 npm run demo` to run alongside another version, then visit [the local game](http://127.0.0.1:4175/).
 
 ## Realm scoring
 
@@ -53,7 +63,7 @@ Demo scores and production scores use different databases. Demo sessions are dis
 
 ## Enable online play
 
-Realm has been tested with local accounts. Live provider sign-in still needs configuration and a staging test. A static copy, including GitHub Pages, supports only practice. For online games, run a single Node.js process with persistent storage behind an HTTPS reverse proxy that preserves the public Host header. Serve the app at the root of its own domain. Expose only the server routes. Keep the project directory and database outside any static web root.
+Realm has been tested with local accounts. Live provider sign-in still needs configuration and a staging test. A static copy, including GitHub Pages, supports local games, the campaign and replays. For online games, run a single Node.js process with persistent storage behind an HTTPS reverse proxy that preserves the public Host header. Serve the app at the root of its own domain. Expose only the server routes. Keep the project directory and database outside any static web root.
 
 1. Copy .env.example to .env on the server or supply the same environment variables through your host. Set PUBLIC_ORIGIN to your public HTTPS origin without a trailing slash. Use a persistent directory for DATA_DIR. Never commit secrets, session data or database files.
 2. In your [X developer app](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code), use a confidential web client with OAuth 2.0 authorization code and PKCE. Register `https://chess.example.com/auth/x/callback` with your own host. Supply X_CLIENT_ID and X_CLIENT_SECRET. The app requests users.read and tweet.read to identify the signed-in user through [users/me](https://docs.x.com/x-api/users/get-my-user). It never posts or messages anyone.
@@ -63,6 +73,10 @@ Realm has been tested with local accounts. Live provider sign-in still needs con
 
 ## Development
 
+- `src/roster.json` contains the published Machine Chess Open roster. `src/figures.json` identifies free-play sources. `src/opponents.js` assigns both sets to map nodes and contains the ladder rules.
+- `src/map-ui.js` handles markers, match cards and original character sheets. `src/world.js` loads the textured capital model and plans each flight. `src/atmosphere.js` generates audio and weather.
+- The self-contained HTML is about 66 MiB because it includes the original sheets, model and game assets. A first load can take longer on phones. The sheet viewer loads full images on demand.
+
 - `src/battles.js` builds replays from chess positions. `src/fx.js` contains the team-specific effects, tile fragments and checkmate effects.
 - `src/cast.js` builds the solid figures around the supplied face meshes. `src/scene.js` and `src/gate.js` animate play.
 - `src/main.js` runs the game and synchronizes match state. `src/online.js` handles the Realm panel and invitations.
@@ -70,8 +84,12 @@ Realm has been tested with local accounts. Live provider sign-in still needs con
 - `npm run build` generates the tracked index.html. Rebuild after client changes. Restart the server after server changes.
 - `npm test` rebuilds and runs game and server checks. `npm run test:http` starts a temporary demo server on loopback port 18768 and simulates a two-player match.
 
-The Desktop project is on branch `codex/battles`. To push it to an existing GitHub repository, configure your origin and run `git push -u origin codex/battles --follow-tags`. Review the changes before merging into main. The source ZIP contains the release files only.
+The Desktop project is on branch `codex/ubikistan`. To push it to an existing GitHub repository, configure your origin and run `git push -u origin codex/ubikistan --follow-tags`. Review the changes before merging into main. The source ZIP contains the release files only.
 
 ## Credits
 
-The face meshes are derived from supplied UBIK and AIXBT GLBs. Quiet Pavilions comes from the [Ubikistan map](https://ubik.gold/studio/map#quietPavilions). The backgrounds were generated for the game. The HTML embeds notices for Three.js, chess.js, Barlow Condensed and Inter. The server uses jose for Telegram ID token verification. Confirm rights for the characters, branding and map before public redistribution.
+The campaign characters, roles, lines, engine profiles and 33 unmodified character sheets come from the [Machine Chess Open](https://ubikistan.github.io/archive/prototypes/chess-open/) by the Archive of the Republic of Ubikistan (CC0). The additional Free play portraits and biographical sources are identified by their [State Archive](https://ubikistan.org/archive/#/) file numbers. No third-party post snapshots are included.
+
+The game embeds [capital.glb revision 3](https://studio-assets.ubikistan.workers.dev/9fe80b1f19f8dbd41767fd38/map/capital.glb) from the Ubikistan studio. All 16 exterior venues are drawn from this model. The game skips underground rooms and adds a sky, effects, lighting and its own board. Face meshes are derived from supplied UBIK and AIXBT GLBs. Sky artwork was generated for the game. Confirm rights for the map, models and branding before public redistribution.
+
+The HTML embeds notices for Three.js, Meshoptimizer, chess.js, Barlow Condensed and Inter. The server uses jose for Telegram ID token verification.

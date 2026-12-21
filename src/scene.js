@@ -1,6 +1,6 @@
 import { makeEffects } from './fx.js'
 import { makeGate } from './gate.js'
-import { district } from './district.js'
+import { atlas } from './world.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { soldier, retire } from './cast.js'
@@ -19,7 +19,7 @@ function canvasMap(w, h, draw) {
   map.colorSpace = T.SRGBColorSpace
   return map
 }
-export function createScene(canvas) {
+export function createScene(canvas, worldModel) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
@@ -124,32 +124,12 @@ export function createScene(canvas) {
   const render = () => {
     if (!raf) raf = requestAnimationFrame(frame)
   }
-  const world = district(canvasMap, render)
+  const world = atlas(worldModel, render)
   const take = new T.PerspectiveCamera(49, 1, 0.15, 2100)
   let venue = 0,
     progress = 1,
     flight = null
   const smooth = (t) => ((t = Math.min(1, Math.max(0, t))), t * t * (3 - 2 * t))
-  const path = new T.CatmullRomCurve3([
-    new V(20, 77, 163),
-    new V(13, 61, 132),
-    new V(5, 41, 101),
-    new V(0, 20, 76),
-    new V(0, 10, 49),
-    new V(0, 7, 30),
-    new V(0, 8, 21),
-    new V(0, 12.5, 15.5),
-  ])
-  const aim = new T.CatmullRomCurve3([
-    new V(0, 44, -12),
-    new V(0, 29, -12),
-    new V(0, 20, -8),
-    new V(0, 12, -5),
-    new V(0, 6, 0),
-    new V(0, 3, 0),
-    new V(0, 4.4, 0),
-    new V(0, 12.72, 0),
-  ])
   function paint(time) {
     if (flight) {
       if (flight.start === null) flight.start = time
@@ -160,38 +140,21 @@ export function createScene(canvas) {
         done()
       } else render()
     }
-    if (venue === 1) {
-      renderer.render(scene, film ? duelCam : camera)
-      return
-    }
-    let t = smooth(progress),
-      end = smooth((t - 0.73) / 0.27)
-    const eye = path.getPoint(t),
-      look = aim.getPoint(t)
-    const ratio = innerWidth / innerHeight
-    const fov = 49 + Math.max(0, 1.44 - ratio) * (24 - end * 14) + Math.sin(t * PI) * 5
-    const back = eye.clone(),
-      focus = look.clone()
-    const u = smooth((t - 0.615) / 0.385)
-    back.z -= 32.7 * u
-    back.y += 0.25 * u
-    focus.z -= 32.7 * u
-    focus.y += 0.25 * u
-    world.render(renderer, back, focus, fov, 0)
+    world.render(renderer, venue, progress)
+    if (progress < 0.52) return
     renderer.autoClear = false
-    if (t > 0.61) renderer.clearDepth()
-    if (t < 1) {
-      take.position.copy(eye)
-      take.lookAt(look)
-      take.position.lerp(camera.position, end)
-      take.quaternion.slerp(camera.quaternion, end)
+    renderer.clearDepth()
+    if (progress < 1) {
+      const end = smooth((progress - 0.52) / 0.48)
+      take.position.set(1.7 * (1 - end), 5, 27).lerp(camera.position, end)
+      take.lookAt(0, 0, 0)
       const finish = (2 * Math.atan(Math.tan((21 * PI) / 180) / camera.zoom) * 180) / PI
-      take.fov = T.MathUtils.lerp(fov, finish, end)
+      take.fov = T.MathUtils.lerp(52, finish, end)
       take.setViewOffset(
         innerWidth,
         innerHeight,
         0,
-        camera.view.offsetY * end,
+        T.MathUtils.lerp(-innerHeight * 0.86, camera.view.offsetY, end),
         innerWidth,
         innerHeight,
       )
@@ -883,6 +846,7 @@ export function createScene(canvas) {
     drag,
     point,
     preview,
+    recenter: world.reset,
     fly,
     skip,
     location,

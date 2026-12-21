@@ -1,3 +1,7 @@
+import { ambience, weather } from './atmosphere.js'
+import { rivals, players } from './opponents.js'
+import { decodeWorld } from './world.js'
+import { createMapUI } from './map-ui.js'
 import { roles, sequences, speeds, clip, sample } from './battles.js'
 import { api, onlinePanel } from './online.js'
 import { loadActors } from './cast.js'
@@ -37,6 +41,8 @@ async function boot() {
     k: 'M20 3H25V7H29V11H25V14Q31 15 28 20 Q39 12 40 23 Q40 28 35 32V38H10V32 Q5 28 5 23 Q6 12 17 20 Q14 15 20 14V11H16V7H20Z M17 20L22.5 29 28 20 M10 32Q22 26 35 32M10 35Q22 30 35 35',
   }
   const pieceNames = { p: 'pawn', k: 'king', q: 'queen', b: 'bishop', r: 'rook', n: 'knight' }
+  const score = ambience(),
+    skyEffect = weather($('weather'))
   let audio,
     enabled = true
   function initAudio() {
@@ -116,8 +122,8 @@ async function boot() {
     flat = false
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   try {
-    await loadActors()
-    board = createScene($('scene'))
+    const [worldModel] = await Promise.all([decodeWorld($('ubikistan').textContent), loadActors()])
+    board = createScene($('scene'), worldModel)
   } catch (err) {
     console.warn(err)
     flat = true
@@ -125,8 +131,10 @@ async function boot() {
   }
   const game = new Chess(),
     levels = ['Easy', 'Medium', 'Hard'],
-    venues = ['Quiet Pavilions', 'Cooling Lakes']
-  let mode = 0,
+    venues = rivals.map((r) => r.venue)
+  let opponent = null,
+    tour = false,
+    mode = 0,
     level = 1,
     human = 'w',
     reverse = false,
@@ -393,6 +401,11 @@ async function boot() {
       })
     panel.append(button)
   }
+  function environment() {
+    skyEffect(!intro && !flat && !flying ? locationId : null)
+    if (enabled && audio && !intro && !flying) score.start(audio, locationId)
+    else score.stop()
+  }
   function venue(id) {
     locationId = id
     board?.location(id)
@@ -503,6 +516,8 @@ async function boot() {
     cancel()
     modal.close()
     online = state
+    opponent = null
+    tour = false
     mode = 1
     human = state.side
     reverse = human === 'b'
@@ -521,15 +536,10 @@ async function boot() {
     venue(state.venue)
     board?.fly(0, () => {})
     draw()
+    environment()
     if (state.waiting) realmUI.waiting(state)
     if (state.result) finishOnline()
-    else if (
-      !state.waiting &&
-      state.venue === 0 &&
-      state.line.length === 0 &&
-      board &&
-      !reducedMotion.matches
-    )
+    else if (!state.waiting && state.line.length === 0 && board && !reducedMotion.matches)
       startFlight()
     else sync()
   }
@@ -575,13 +585,23 @@ async function boot() {
       token.worker = new Worker(aiURL)
       token.worker.onmessage = ({ data }) => respond(data)
       token.worker.onerror = fallback
-      token.worker.postMessage([game.fen(), level])
+      token.worker.postMessage([game.fen(), level, opponent])
     } catch {
       fallback()
     }
   }
   function result() {
-    if (game.isCheckmate()) return [(game.turn() == 'w' ? 'AIXBT' : 'UBIK') + ' wins', 'Checkmate']
+    if (game.isCheckmate())
+      return [
+        (opponent !== null
+          ? game.turn() === human
+            ? players[opponent].name
+            : 'You'
+          : game.turn() == 'w'
+            ? 'AIXBT'
+            : 'UBIK') + (opponent !== null && game.turn() !== human ? ' win' : ' wins'),
+        'Checkmate',
+      ]
     if (game.isDraw())
       return [
         'Draw',
@@ -652,14 +672,32 @@ async function boot() {
         (mode
           ? colorName(game.turn()) + ' to move'
           : aiTurn()
-            ? colorName(game.turn()) + ' thinking…'
+            ? (players[opponent]?.name || colorName(game.turn())) + ' thinking…'
             : 'Your move')
     $('light').className = (game.turn() == 'b' ? 'black ' : '') + (aiTurn() ? 'busy' : '')
     $('info').textContent = end
       ? end[1]
       : mode
         ? 'Local game  ·  Move ' + game.moveNumber()
-        : colorName(human) + ' vs ' + colorName(human == 'w' ? 'b' : 'w') + '  ·  ' + levels[level]
+        : opponent !== null
+          ? colorName(human) +
+            ' vs ' +
+            players[opponent].name +
+            (players[opponent].sheet
+              ? tour
+                ? ' · Open'
+                : ' · Practice'
+              : ' · Lv ' + (opponent + 1))
+          : colorName(human) +
+            ' vs ' +
+            colorName(human == 'w' ? 'b' : 'w') +
+            '  ·  ' +
+            levels[level]
+    $('playerFile').hidden = opponent === null
+    if (opponent !== null) {
+      const face = $('playerFile').firstElementChild
+      mapUI.portrait(face, players[opponent])
+    }
     $('undo').disabled = records.length < (!mode && human == 'b' ? 2 : 1)
     onlineStatus()
   }
@@ -681,6 +719,8 @@ async function boot() {
     targets = []
     present(move, () => {
       const end = result()
+      const conquered = tour && game.isCheckmate() && game.turn() !== human
+      const count = conquered ? mapUI.record(opponent) : 0
       if (end)
         overTimer = setTimeout(
           () => {
@@ -691,9 +731,13 @@ async function boot() {
                 end[1] +
                 ' · ' +
                 Math.ceil(records.length / 2) +
-                ' moves</p><button class="primary" id="again">Play again</button>',
+                ' moves</p>' +
+                (conquered ? '<p>' + count + '</p>' : '') +
+                '<button class="primary" id="again">Play again</button><button class="venue" id="returnMap">Return to map</button>',
             )
-            $('again').onclick = () => reset(mode, level, human)
+            $('again').onclick = () => reset(mode, level, human, opponent, tour)
+            $('returnMap').onclick = () =>
+              enterMap(conquered ? mapUI.next() : (opponent ?? locationId))
             replayButton()
           },
           board?.busy() ? 760 : 185,
@@ -725,7 +769,9 @@ async function boot() {
     } else play(m)
     return true
   }
-  function reset(a, b, c) {
+  function reset(a, b, c, idx = null, campaign = false) {
+    opponent = idx
+    tour = campaign
     cancel()
     modal.close()
     online = null
@@ -737,34 +783,42 @@ async function boot() {
     selection = null
     targets = []
     game.reset()
-    if (!mode) venue(human === 'w' ? 1 : 0)
+    if (!mode) venue(players[idx]?.arena ?? (human === 'w' ? 1 : 0))
     startFlight()
-    $('place').disabled = !mode
   }
   function pick(e, base = false) {
     if (!flat) return board.pick(e.clientX, e.clientY, base)
     return document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell')?.id
   }
-  let intro = !!board,
+  let intro = true,
     flying = false
   const table = $('table')
   function showWorld() {
-    document.body.classList.toggle('world', !flat && !!board && locationId === 0)
+    document.body.classList.toggle('world', !flat && !!board)
   }
   function startFlight() {
     const overhead = flat,
       first = intro
     intro = false
-    $('place').disabled = !!online || !mode
+    $('place').disabled = !!online
+    score.stop()
+    skyEffect(null)
     document.body.classList.remove('intro')
     $('launch').hidden = true
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (!board || locationId !== 0 || reduced) {
+    if (!board || reduced) {
       board?.fly(0, () => {})
+      environment()
       draw()
       computer()
       return
     }
+    const photo = $('arrival').querySelector('img')
+    photo.hidden = opponent === null
+    if (!photo.hidden) mapUI.portrait(photo, players[opponent])
+    $('arrival').querySelector('small').textContent =
+      opponent === null ? 'Ubikistan' : 'vs ' + players[opponent].name
+    $('arrival').querySelector('h2').textContent = venues[locationId]
     flying = true
     flat = false
     draw()
@@ -792,6 +846,7 @@ async function boot() {
     board.fly(first ? 4800 : 3900, () => {
       flying = false
       flat = overhead
+      environment()
       document.body.classList.remove('flying')
       $('skip').hidden = true
       draw()
@@ -799,10 +854,42 @@ async function boot() {
       else computer()
     })
   }
-  $('play').onclick = () => {
-    initAudio()
-    reset(0, 1, 'b')
+  const mapUI = createMapUI({
+    board,
+    venue,
+    openPanel,
+    start: (i, campaign) => {
+      initAudio()
+      reset(0, Math.min(2, Math.floor(i / 6)), players[i].side === 'w' ? 'b' : 'w', i, campaign)
+    },
+  })
+  function enterMap(i) {
+    cancel()
+    modal.close()
+    intro = true
+    environment()
+    flat = !board
+    online = null
+    mode = 0
+    human = 'w'
+    opponent = null
+    tour = false
+    selection = null
+    records = []
+    targets = []
+    drag = null
+    reverse = false
+    game.reset()
+    $('launch').hidden = false
+    document.body.classList.add('intro')
+    document.body.classList.toggle('no3d', !board)
+    $('place').disabled = true
+    board?.recenter()
+    mapUI.choose(i)
+    draw()
+    board?.preview()
   }
+  $('playerFile').onclick = () => mapUI.dossier(opponent)
   $('demo').onclick = gallery
   $('battles').onclick = gallery
   $('demo').hidden = $('battles').hidden = !board
@@ -943,30 +1030,33 @@ async function boot() {
       ]
       openPanel(
         'New game',
-        groups
-          .map(([label, ...vals], i) =>
-            i && options[0]
-              ? ''
-              : '<h3>' +
-                label +
-                '</h3><div class="row">' +
-                vals
-                  .map(
-                    (v, j) =>
-                      '<button data-group="' +
-                      i +
-                      '" data-index="' +
-                      j +
-                      '" class="choice ' +
-                      (j == options[i] ? 'chosen' : '') +
-                      '">' +
-                      v +
-                      '</button>',
-                  )
-                  .join('') +
-                '</div>',
-          )
-          .join('') +
+        (intro
+          ? ''
+          : '<button id="openMap" class="venue chosen">Choose on the Ubikistan map →</button>') +
+          groups
+            .map(([label, ...vals], i) =>
+              i && options[0]
+                ? ''
+                : '<h3>' +
+                  label +
+                  '</h3><div class="row">' +
+                  vals
+                    .map(
+                      (v, j) =>
+                        '<button data-group="' +
+                        i +
+                        '" data-index="' +
+                        j +
+                        '" class="choice ' +
+                        (j == options[i] ? 'chosen' : '') +
+                        '">' +
+                        v +
+                        '</button>',
+                    )
+                    .join('') +
+                  '</div>',
+            )
+            .join('') +
           (options[0]
             ? '<div class="venueNote">Choose a location on the board</div>'
             : '<div class="venueNote">' +
@@ -989,6 +1079,7 @@ async function boot() {
             choices()
           }),
       )
+      if ($('openMap')) $('openMap').onclick = () => enterMap(opponent ?? locationId)
       $('start').onclick = () => {
         initAudio()
         reset(options[0], options[1], ['w', 'b', Math.random() < 0.5 ? 'w' : 'b'][options[2]])
@@ -997,6 +1088,10 @@ async function boot() {
     choices()
   }
   $('place').onclick = () => {
+    if (!mode) {
+      $('new').click()
+      return
+    }
     openPanel(
       'Location',
       venues
@@ -1014,17 +1109,15 @@ async function boot() {
     panel.querySelectorAll('button').forEach(
       (b, i) =>
         (b.onclick = () => {
-          locationId = i
-          board?.location(i)
-          showWorld()
-          $('venue').textContent = venues[i]
-          document.body.classList.toggle('lake', !!i)
+          venue(i)
+          environment()
           modal.close()
         }),
     )
   }
   $('view').onclick = () => {
     flat = !flat
+    skyEffect(flat ? null : locationId)
     draw()
   }
   function audioControl() {
@@ -1036,7 +1129,11 @@ async function boot() {
     if (enabled) {
       initAudio()
       strike('c4')
-    } else audio?.suspend()
+      if (!intro) score.start(audio, locationId)
+    } else {
+      score.stop()
+      audio?.suspend()
+    }
   }
   $('full').hidden = !document.fullscreenEnabled
   $('full').onclick = () =>
@@ -1050,7 +1147,7 @@ async function boot() {
       document.fullscreenElement ? 'exit' : 'full',
     )
   document.onkeydown = (e) => {
-    if (modal.open || e.repeat) return
+    if (modal.open || document.querySelector('.sheetView[open]') || e.repeat) return
     if (screening) {
       if (e.key === 'Escape' || e.key === ' ') {
         e.preventDefault()
@@ -1074,6 +1171,8 @@ async function boot() {
       $('play').click()
       return
     }
+    if (intro && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+      $(e.key === 'ArrowLeft' ? 'previous' : 'following').click()
     if (e.key == 'Escape' && !intro) select(null)
   }
   control('full', 'Fullscreen')
@@ -1082,13 +1181,7 @@ async function boot() {
   control('history', 'Move history')
   control('close', 'Close')
   audioControl()
-  draw()
-  if (intro) {
-    $('launch').hidden = false
-    document.body.classList.add('intro')
-    board.preview()
-    $('place').disabled = true
-  }
+  enterMap()
   control('pieces', 'Pieces')
   $('pieces').hidden = !board
   let roleIndex = 0

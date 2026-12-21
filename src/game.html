@@ -16,7 +16,8 @@
     <script type="model/gltf-binary" id="aixbtActor">
       @@aixbt
     </script>
-    <div id="loading">Preparing the armies…</div>
+    <div hidden>@@portraits</div>
+    <div id="loading">Entering Ubikistan…</div>
     <div id="bg"></div>
     <div id="shade"></div>
     <canvas id="dust"></canvas>
@@ -24,9 +25,25 @@
       <canvas id="scene"></canvas>
       <div id="flat" hidden></div>
     </div>
+    <canvas id="weather"></canvas>
+    <div id="chart" aria-label="Ubikistan opponent map">
+      <div id="mapName">Ubikistan</div>
+      <div id="pins"></div>
+      <div id="zoom">
+        <button id="zoomOut" aria-label="Zoom out">−</button>
+        <button id="home" aria-label="Recenter map">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="7" />
+            <path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
+          </svg>
+        </button>
+        <button id="zoomIn" aria-label="Zoom in">+</button>
+      </div>
+    </div>
     <header>
       <div>
         <h1>UBIK <span>CHESS</span></h1>
+        <div id="subtitle">Ubikistan <i></i> Choose your opponent</div>
         <button id="place" title="Change location">
           <span id="venue">Quiet Pavilions</span><i></i>Ubikistan<svg viewBox="0 0 24 24">
             <path d="m6 9 6 6 6-6" />
@@ -60,6 +77,9 @@
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke-width="2.4" /></svg>New game
       </button>
       <div id="status" role="status">
+        <button id="playerFile" title="Character file" aria-label="Open character file" hidden>
+          <img alt="" />
+        </button>
         <div id="turn"><i id="light"></i><span id="state"></span></div>
         <div id="info"></div>
       </div>
@@ -68,9 +88,37 @@
         ><button class="round" id="history"></button>
       </nav>
     </footer>
+    <section id="scout" aria-label="Opponent">
+      <div id="modes">
+        <button id="practice">Free play</button><button id="quest">Campaign</button>
+      </div>
+      <button id="bust" aria-label="Open character file">
+        <span></span
+        ><svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5m0-9v.3" />
+        </svg>
+      </button>
+      <div id="dossier" aria-live="polite">
+        <div id="tier"></div>
+        <h2 id="rival"></h2>
+        <div id="homePlace"></div>
+        <div id="style"></div>
+      </div>
+      <div id="chooser">
+        <button id="previous" class="round" aria-label="Previous opponent">
+          <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button id="roster">All opponents</button>
+        <button id="following" class="round" aria-label="Next opponent">
+          <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </div>
+    </section>
     <div id="launch" hidden>
       <button class="primary" id="play">
-        <svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" /></svg>Play</button
+        <svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor" /></svg
+        ><span id="challenge">Play</span></button
       ><button id="configure" aria-label="Game settings" title="Game settings" class="round">
         <svg viewBox="0 0 24 24">
           <path d="M3 7h3m5 0h10M3 17h10m5 0h3" />
@@ -78,11 +126,16 @@
           <circle cx="15.5" cy="17" r="2.5" />
         </svg>
       </button>
-      <button id="demo">
+      <button id="demo" aria-label="Battle gallery" title="Battle gallery">
         <svg viewBox="0 0 24 24">
           <path d="M3 8h18v13H3zM3 8l-1-4 18-3 1 4zM8 3l4 4m3-5 4 4m-9 5 5 3-5 3z" /></svg
-        >Battle gallery
+        ><span>Battle gallery</span>
       </button>
+    </div>
+    <div id="arrival">
+      <img alt="" />
+      <small></small>
+      <h2></h2>
     </div>
     <button id="skip" hidden>
       Skip <svg viewBox="0 0 24 24"><path d="m6 5 10 7-10 7zM19 5v14" /></svg>
@@ -104,11 +157,11 @@
       <h2 id="heading"></h2>
       <div id="panel"></div>
     </dialog>
-    <!-- Official creator model from https://ubik.gold/studio/map#quietPavilions
-https://studio-assets.ubikistan.workers.dev/9fe80b1f19f8dbd41767fd38/map/quiet-pavilions.glb -->
-    <script id="pavilions" type="model/gltf-binary">
-      @@glb
+    <!-- Exterior geometry from https://ubik.gold/studio/map · capital.glb revision 3 -->
+    <script id="ubikistan" type="model/gltf-binary">
+      @@atlas
     </script>
+    @@sheets
     <script id="worker" type="application/json">
       @@ai
     </script>

@@ -1,0 +1,146 @@
+[
+  {
+    "key": "ubik",
+    "file": "FIG 0001",
+    "name": "UBIK",
+    "years": "1966–",
+    "portrait": "https://ubikistan.org/archive/media/MSA-PH-1966-0001.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/ubik.md",
+    "bio": "Founder and First Citizen of the Republic. By 1984, some Station 6 diagrams made no distinction between UBIK and the machine."
+  },
+  {
+    "key": "aixbt",
+    "file": "FIG 0002",
+    "name": "AIXBT",
+    "years": "1966–",
+    "portrait": "https://ubikistan.org/archive/media/MSA-PH-1975-0012.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/aixbt.md",
+    "bio": "Border commissioner, archivist, chairman. The uniform changes with each office. The face stays the same."
+  },
+  {
+    "key": "nacho",
+    "file": "FIG 0006",
+    "name": "Nacho",
+    "years": "first recorded 1974",
+    "portrait": "https://ubikistan.org/archive/media/BSV-PH-1999-0001.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/nacho.md",
+    "bio": "The Border Service keeps a register just for Nacho. By 2025 it held 214 cards, one for each return from the plain."
+  },
+  {
+    "key": "mara-voss",
+    "file": "FIG 0102",
+    "name": "Mara Voss",
+    "years": "born 1951",
+    "portrait": "https://ubikistan.org/archive/media/characters/mara-voss.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/mara-voss.md",
+    "bio": "An art-pop singer who registered each stage name as a different person. In 1986 she held six valid passports."
+  },
+  {
+    "key": "signalgruppe",
+    "file": "FIG 0101",
+    "name": "Die Signalgruppe",
+    "years": "1976–1984",
+    "portrait": "https://ubikistan.org/archive/media/characters/signalgruppe.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/signalgruppe.md",
+    "bio": "Four musicians from Vienna turned surplus test equipment into instruments. In 1979 they played a staff night at Station 6."
+  },
+  {
+    "key": "luc-verran",
+    "file": "FIG 0107",
+    "name": "Luc Verran",
+    "years": "born 1948",
+    "portrait": "https://ubikistan.org/archive/media/characters/luc-verran.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/luc-verran.md",
+    "bio": "The composer advised the Ministry of Culture and shared a table with UBIK at a symposium on generative systems in 1996."
+  },
+  {
+    "key": "ines-calder",
+    "file": "FIG 0105",
+    "name": "Inés Calder",
+    "years": "born 1965",
+    "portrait": "https://ubikistan.org/archive/media/characters/ines-calder.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/ines-calder.md",
+    "bio": "In 1993, the vocalist taught a machine to follow a singer at the UBIK Systems interface laboratory. She designed her own ivory earpiece."
+  },
+  {
+    "key": "lena-varga",
+    "file": "FIG 0201",
+    "name": "Dr Lena Varga",
+    "years": "born 1953",
+    "portrait": "https://ubikistan.org/archive/media/characters/lena-varga.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/lena-varga.md",
+    "bio": "Varga led Project Signature at NICC and presented her work in 1991. UBIK was in the audience."
+  },
+  {
+    "key": "ilya-senn",
+    "file": "FIG 0206",
+    "name": "Ilya Senn",
+    "years": "born 1970",
+    "portrait": "https://ubikistan.org/archive/media/characters/ilya-senn.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/ilya-senn.md",
+    "bio": "A researcher who wrote to UBIK Systems about network money. The correspondence ends with a letter dated March 2009."
+  },
+  {
+    "key": "cicada",
+    "file": "FIG 0007",
+    "name": "Cicada",
+    "years": "first recorded 1979",
+    "portrait": "https://ubikistan.org/archive/media/UNT-PH-1979-0001.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/cicada.md",
+    "bio": "Operator 3301 works nights at Relay Line. When UNT signs off, Cicada cuts the day into reels and broadcasts until morning."
+  },
+  {
+    "key": "anton-rey",
+    "file": "FIG 0202",
+    "name": "Anton Rey",
+    "years": "born 1961",
+    "portrait": "https://ubikistan.org/archive/media/characters/anton-rey.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/anton-rey.md",
+    "bio": "A privacy activist who questioned the Republic’s identity register. The Ministry of State Affairs kept a file on him for twenty years."
+  },
+  {
+    "key": "deux",
+    "file": "FIG 0108",
+    "name": "DEUX",
+    "years": "1995–2013",
+    "portrait": "https://ubikistan.org/archive/media/characters/deux.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/deux.md",
+    "bio": "A Paris duo who began wearing black face shields in 2000. The Border Service later registered the pair as a single collective."
+  },
+  {
+    "key": "pale-index",
+    "file": "FIG 0103",
+    "name": "The Pale Index",
+    "years": "1987–1993",
+    "portrait": "https://ubikistan.org/archive/media/characters/pale-index.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/pale-index.md",
+    "bio": "Night technicians from NICC recorded industrial music on retired F-Series tape. Listeners claim they heard a forecast in one track."
+  },
+  {
+    "key": "pavel-oric",
+    "file": "FIG 0204",
+    "name": "Pavel Oric",
+    "years": "born 1966",
+    "portrait": "https://ubikistan.org/archive/media/characters/pavel-oric.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/pavel-oric.md",
+    "bio": "Oric proposed running public institutions as programs. The Ministry dismissed the idea twice, eighteen years apart."
+  },
+  {
+    "key": "nika-dal",
+    "file": "FIG 0205",
+    "name": "Nika Dal",
+    "years": "born 1994",
+    "portrait": "https://ubikistan.org/archive/media/characters/nika-dal.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/nika-dal.md",
+    "bio": "At nineteen, Dal was already writing about programmable money. In 2016, she declined an invitation to join UBIK Systems."
+  },
+  {
+    "key": "soudure",
+    "name": "Soudure",
+    "years": "from 2006",
+    "file": "FIG 0110",
+    "portrait": "https://ubikistan.org/archive/media/characters/soudure.jpg",
+    "source": "https://github.com/ubikistan/archive/blob/main/characters/soudure.md",
+    "bio": "A French electronic duo from the club scene. In 2008, a photographer caught them backstage with AIXBT in a suit."
+  }
+]

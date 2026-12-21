@@ -1,5 +1,11 @@
 # UBIK CHESS release history
 
+## v1.3.0 · Machine Chess Open
+
+- Added the official 3D capital model with 16 clickable landmarks, zoom, panning and skippable camera flights into each match.
+- Added the published Machine Chess Open ladder with 28 rungs, a secret challenger, opening lines, engine settings, match cards and local progression. All 33 original sheets are embedded, including four alternate looks.
+- Added 16 State Archive opponents for Free play, location-specific music and weather, and a return route to the map. Retained the original two armies, battle replays and Realm server scoring.
+
 ## v1.2.0 · Battles
 
 - Added six unique finishers to each army and a checkmate sequence called The Fallen Crown.

@@ -1,3 +1,5 @@
+import tournament from '../src/roster.json' with { type: 'json' }
+import figures from '../src/figures.json' with { type: 'json' }
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -23,17 +25,37 @@ async function bundle(entry) {
 const data = (path) => read(path).toString('base64')
 const font = (name, weight) =>
   data(`node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`)
-const licenses = ['three', 'chess.js', '@fontsource/barlow-condensed', '@fontsource/inter']
-  .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE').toString('utf8'))
-  .join('\n\n')
+const licenses =
+  ['three', 'chess.js', '@fontsource/barlow-condensed', '@fontsource/inter']
+    .map((name) => name + '\n' + read('node_modules/' + name + '/LICENSE').toString('utf8'))
+    .join('\n\n') +
+  '\n' +
+  read('assets/meshoptimizer-LICENSE.md')
 const slots = {
+  sheets: tournament.opponents
+    .flatMap((o) => [o.sheet, ...o.alternate_sheets])
+    .map((path) => {
+      if (!/^sheets\/[a-z0-9-]+\.jpg$/.test(path)) throw Error('Invalid sheet path')
+      return '<script type="image/jpeg" id="' + path + '">' + data('assets/' + path) + '</script>'
+    })
+    .join(''),
+  portraits: figures
+    .map(
+      (f) =>
+        '<img alt="" id="photo-' +
+        f.key +
+        '" src="data:image/jpeg;base64,' +
+        data('assets/portraits/' + f.key + '.jpg') +
+        '">',
+    )
+    .join(''),
   version,
   title: font('barlow-condensed', 900),
   normal: font('inter', 500),
   bold: font('inter', 700),
   ubik: data('assets/ubik-head.glb'),
   aixbt: data('assets/aixbt-head.glb'),
-  glb: data('assets/quiet-pavilions.glb'),
+  atlas: data('assets/capital.glb'),
   quiet: data('assets/quiet.png'),
   lake: data('assets/lake.png'),
   ai: JSON.stringify(await bundle('ai.js')).replaceAll('<', '\\u003c'),
