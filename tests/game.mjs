@@ -61,6 +61,6 @@ test('the offline build carries variable-width Archivo and both Inter weights', 
     const bytes = readFileSync(new URL('../node_modules/' + path, import.meta.url))
     assert.ok(html.includes('data:font/woff2;base64,' + bytes.toString('base64')))
   }
-  assert.ok(html.includes('font-family: Archivo'))
-  assert.ok(html.includes("font-variation-settings: 'wdth' 62.5"))
+  assert.match(html, /font-family: Archivo,[^;]+;\s*font-weight: 860;\s*font-stretch: 70%;/)
+  assert.ok(html.includes("font-variation-settings: 'wdth' 70;"))
 })

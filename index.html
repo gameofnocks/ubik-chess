@@ -105,11 +105,11 @@ h2,
 #arrival small,
 #panel .playStyle {
   font-family: Archivo, Inter, sans-serif;
-  font-weight: 700;
-  font-stretch: 62.5%;
-  font-variation-settings: 'wdth' 62.5;
+  font-weight: 860;
+  font-stretch: 70%;
+  font-variation-settings: 'wdth' 70;
   line-height: 0.96;
-  letter-spacing: -0.012em;
+  letter-spacing: normal;
   text-transform: uppercase;
 }
 h1 {
@@ -643,7 +643,6 @@ dialog:has(#models) {
 }
 #role {
   font-size: 29px;
-  letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 #panel .rotateHint {
@@ -876,8 +875,11 @@ body.cinema #table {
   color: var(--team);
   font-size: 11px;
   letter-spacing: 0.155em;
-  font-weight: 700;
   text-transform: uppercase;
+}
+.cap,
+.reel small {
+  font-weight: 700;
 }
 #filmTitle {
   font-size: clamp(36px, 5.6vw, 78px);
@@ -889,7 +891,7 @@ body.cinema #table {
 #filmTeam,
 #arrival small {
   font-size: clamp(16px, 1.4vw, 22px);
-  letter-spacing: 0.045em;
+  letter-spacing: normal;
 }
 #filmMove {
   font-size: 14px;
